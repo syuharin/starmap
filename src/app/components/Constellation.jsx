@@ -76,8 +76,8 @@ const Star = ({ position, magnitude, name }) => {
         <meshBasicMaterial color="white" />
       </mesh>
       {name && (
-        <Html distanceFactor={10}>
-          <div style={{ color: 'white', fontSize: '12px' }}>
+        <Html zIndexRange={[100, 0]} style={{ pointerEvents: 'none' }}>
+          <div style={{ color: 'white', fontSize: '12px', whiteSpace: 'nowrap' }}>
             {name}
           </div>
         </Html>
@@ -356,7 +356,7 @@ const Constellation3D = ({ constellationData, selectedDate, showCompass, showAlt
                 key={star.name}
                 position={result.position}
                 magnitude={star.magnitude}
-                name={star.name}
+                name={`${star.name_jp || star.name}${star.bayer_designation ? ` (${star.bayer_designation})` : ''}`}
               />
             );
           })
