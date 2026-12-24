@@ -23,9 +23,7 @@
 - @react-three/drei: MIT
 - @react-three/fiber: MIT
 - @reduxjs/toolkit: MIT
-- axios: MIT
 - dayjs: MIT
-- electron: MIT
 - react: MIT
 - react-dom: MIT
 - react-redux: MIT
@@ -40,8 +38,6 @@
 - sqlalchemy: MIT
 - skyfield: MIT
 - numpy: BSD-3-Clause (バンドルされているコンポーネントには他の互換ライセンスが含まれる場合があります)
-- pandas: BSD-3-Clause
-- requests: Apache 2.0
 - python-dotenv: BSD-3-Clause
 - psycopg2-binary: LGPL with exceptions
 

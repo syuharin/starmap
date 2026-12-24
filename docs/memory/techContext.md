@@ -4,7 +4,6 @@
 
 ### フロントエンド
 1. 基本フレームワーク
-   - Electron（デスクトップアプリケーション）
    - React（UIフレームワーク）
    - TypeScript（型安全性）
 
@@ -38,7 +37,6 @@
 3. 天体計算
    - Skyfield（天体位置計算）
    - NumPy（数値計算）
-   - Pandas（データ処理）
 
 ### 開発ツール
 1. パッケージマネージャー
@@ -300,12 +298,7 @@ npm run dev:frontend
    - CORS設定
 
 ### 配布
-1. デスクトップアプリ
-   - Electron Builder
-   - 自動更新機能
-   - クロスプラットフォームビルド
-
-2. Webアプリケーション (PC/モバイル)
+1. Webアプリケーション (PC/モバイル)
    - レスポンシブデザイン
    - Progressive Web App (検討中)
    - Vercelホスティング
