@@ -159,7 +159,7 @@ export const CompassRose = ({ radius = 110, visible = true, focusedObject = null
               opacity={0.5}
               transparent
             />
-            <Html position={[point.x * 1.1, 0, point.z * 1.1]}>
+            <Html position={[point.x * 1.1, 0, point.z * 1.1]} style={{ pointerEvents: 'none' }}>
               <div style={{
                 color: 'white',
                 fontSize: '14px',
@@ -187,7 +187,7 @@ export const CompassRose = ({ radius = 110, visible = true, focusedObject = null
               opacity={0.3}
               transparent
             />
-            <Html position={[point.x * 1.1, 0, point.z * 1.1]}>
+            <Html position={[point.x * 1.1, 0, point.z * 1.1]} style={{ pointerEvents: 'none' }}>
               <div style={{
                 color: 'white',
                 fontSize: '12px',
@@ -252,6 +252,7 @@ export const CompassRose = ({ radius = 110, visible = true, focusedObject = null
               objectDirection.y * 0.7,
               objectDirection.z * 0.7
             ]}
+            style={{ pointerEvents: 'none' }}
           >
             <div style={{
               color: '#ffcc00',
