@@ -17,11 +17,15 @@ export const SearchBar = ({ onResultSelect }) => {
       return;
     }
 
+    // 入力が変わった後に届いた古い検索結果は無視する
+    let isCurrent = true;
+
     // 検索を実行
     const searchTimer = setTimeout(async () => {
       setLoading(true);
       try {
         const results = await searchCelestialObjects(inputValue);
+        if (!isCurrent) return;
         // 星と星座の結果を統合
         const combinedResults = [
           ...results.stars.map(star => ({
@@ -39,14 +43,19 @@ export const SearchBar = ({ onResultSelect }) => {
         ];
         setOptions(combinedResults);
       } catch (error) {
+        if (!isCurrent) return;
         console.error('検索エラー:', error);
         setOptions([]);
       } finally {
-        setLoading(false);
+        if (isCurrent) setLoading(false);
       }
     }, 300); // 300ms後に検索を実行（タイピング中の過剰なAPIコールを防ぐ）
 
-    return () => clearTimeout(searchTimer);
+    return () => {
+      isCurrent = false;
+      clearTimeout(searchTimer);
+      setLoading(false);
+    };
   }, [inputValue]);
 
   return (
@@ -69,6 +78,7 @@ export const SearchBar = ({ onResultSelect }) => {
       }
       getOptionLabel={(option) => option.label || ''}
       options={options}
+      filterOptions={(x) => x} // 絞り込みはAPI側で行う
       loading={loading}
       renderOption={(props, option) => (
         <li {...props}>
