@@ -154,203 +154,86 @@ const FovZoom = () => {
   return null;
 };
 
-// 3Dモードの星座表示コンポーネント
-// カメラコントロールコンポーネント
-const CameraController = ({ focusedObject, selectedDate }) => { // selectedDate を受け取る
-  const { camera, controls } = useThree();
-  const targetRotation = useRef(new THREE.Euler()); // targetRotation を再導入
-  const isTransitioning = useRef(false); // isTransitioning を再導入
-  const isInitialized = useRef(false);
+const FOCUS_DURATION = 0.5; // フォーカス時の回転にかける秒数
 
-  // 初期視点の設定
-  useEffect(() => {
-    if (!isInitialized.current) {
-      // 北向き・仰角17度の視点に設定（注視点の反対側にカメラを置く）
-      const elevationRad = THREE.MathUtils.degToRad(17);
-      camera.position.set(
-        0,
-        -VIEW_DISTANCE * Math.sin(elevationRad),
-        VIEW_DISTANCE * Math.cos(elevationRad)
-      );
-      
-      // 原点（方位円の中心）を見る
-      camera.lookAt(0, 0, 0);
-      camera.updateProjectionMatrix();
-      
-      if (controls) {
-        controls.target.set(0, 0, 0);
-        controls.update();
-      }
-      
-      isInitialized.current = true;
-    }
-  }, [camera, controls]);
-
-  useEffect(() => {
-    if (focusedObject && selectedDate) { // selectedDate もチェック
-      let targetRA, targetDec;
-
-      // focusedObject から赤経・赤緯を取得
-      if (focusedObject.type === 'star') {
-        targetRA = focusedObject.right_ascension;
-        targetDec = focusedObject.declination;
-      } else if (focusedObject.type === 'constellation') {
-        targetRA = parseFloat(focusedObject.right_ascension_center);
-        targetDec = parseFloat(focusedObject.declination_center);
-      } else {
-        console.error('Unknown focused object type:', focusedObject);
-        return;
-      }
-
-      if (isNaN(targetRA) || isNaN(targetDec)) {
-        console.error('Invalid coordinates for focused object:', focusedObject);
-        return;
-      }
-
-      console.log('[CameraController] Focusing on:', focusedObject); // Log focused object
-      console.log('[CameraController] Selected Date:', selectedDate.toString()); // Log selected date
-
-      // 共通の座標計算関数を使用
-      const result = calculatePosition(targetRA, targetDec, selectedDate);
-      const objectPosition = result.position;
-      
-      // デバッグログ
-      console.log(`[CameraController] LST: ${result.debug.lst.toFixed(4)}`);
-      console.log(`[CameraController] Hour Angle (HA): ${result.debug.ha.toFixed(4)}`);
-      console.log(`[CameraController] Altitude (deg): ${result.debug.altitude.toFixed(4)}`);
-      console.log(`[CameraController] Azimuth (deg): ${result.debug.azimuth.toFixed(4)}`);
-      console.log(`[CameraController] Calculated Target Position: x=${objectPosition.x.toFixed(4)}, y=${objectPosition.y.toFixed(4)}, z=${objectPosition.z.toFixed(4)}`);
-
-      // NaNチェック
-      if (isNaN(objectPosition.x) || isNaN(objectPosition.y) || isNaN(objectPosition.z)) {
-          console.error("NaN detected in camera target calculation for:", focusedObject);
-          return;
-      }
-      // Removed extra closing brace here
-
-      // !!! カメラの位置を(0,0,0)に設定するのを削除 !!!
-      // camera.position.set(0, 0, 0); 
-      
-      // --- 目標回転の計算 (lookAtを使用) ---
-      // 一時的にカメラを目標に向け、その回転角度を取得する
-      const originalQuaternion = camera.quaternion.clone(); // 元の回転を保存
-      const originalPosition = camera.position.clone(); // 元の位置も保存 (念のため)
-      // lookAtはカメラの位置に依存するため、一時的に原点に置くか、現在の位置から見る
-      // ここでは現在の位置から見る方法を採用
-      camera.lookAt(objectPosition); // 目標を見る
-      targetRotation.current.copy(camera.rotation); // 目標のEuler角を保存
-      camera.quaternion.copy(originalQuaternion); // カメラの回転を元に戻す
-      camera.position.copy(originalPosition); // カメラの位置も元に戻す
-      console.log(`[CameraController] Calculated Target Rotation (Euler): x=${targetRotation.current.x.toFixed(4)}, y=${targetRotation.current.y.toFixed(4)}, z=${targetRotation.current.z.toFixed(4)}`);
-      // --- 計算終了 ---
-
-      // OrbitControlsの中心を方位円の中心に設定
-      if (controls) {
-        controls.target.set(0, 0, 0);
-        controls.enabled = false; // Disable controls during transition
-        console.log('[CameraController] OrbitControls disabled for transition.');
-      }
-      isTransitioning.current = true; // アニメーション開始
-      console.log('[CameraController] Set isTransitioning to true'); 
-
-    } else {
-       // focusedObject が null になったらアニメーションを停止し、Controlsを有効化
-       if (isTransitioning.current && controls) {
-           controls.enabled = true; // Re-enable controls if transition is interrupted
-           console.log('[CameraController] Focus cleared during transition. OrbitControls re-enabled.');
-       }
-       isTransitioning.current = false; 
-    }
-  }, [focusedObject, controls, camera, selectedDate]); // selectedDate を依存配列に追加
-
-  // useFrame フック (アニメーションを再有効化)
-  useFrame(() => {
-    if (isTransitioning.current) { 
-      console.log('[CameraController] useFrame: Transitioning...'); // アニメーション実行確認用ログ
-      
-      // 現在のカメラの状態を記録
-      console.log(`[CameraController] Current Camera Position: x=${camera.position.x.toFixed(4)}, y=${camera.position.y.toFixed(4)}, z=${camera.position.z.toFixed(4)}`);
-      console.log(`[CameraController] Current Camera Rotation: x=${camera.rotation.x.toFixed(4)}, y=${camera.rotation.y.toFixed(4)}, z=${camera.rotation.z.toFixed(4)}`);
-      
-      // 目標位置を取得
-      let targetPosition;
-      if (focusedObject && selectedDate) {
-        let targetRA, targetDec;
-        
-        if (focusedObject.type === 'star') {
-          targetRA = focusedObject.right_ascension;
-          targetDec = focusedObject.declination;
-        } else if (focusedObject.type === 'constellation') {
-          targetRA = parseFloat(focusedObject.right_ascension_center);
-          targetDec = parseFloat(focusedObject.declination_center);
-        }
-        
-        const result = calculatePosition(targetRA, targetDec, selectedDate);
-        targetPosition = result.position;
-        console.log(`[CameraController] Target Position: x=${targetPosition.x.toFixed(4)}, y=${targetPosition.y.toFixed(4)}, z=${targetPosition.z.toFixed(4)}`);
-      }
-      
-      if (targetPosition) {
-        // カメラの位置を変更せずに、目標を直接見るように設定
-        camera.lookAt(targetPosition);
-        console.log('[CameraController] Applied lookAt directly');
-        
-        // カメラの行列を更新
-        camera.updateMatrix();
-        camera.updateMatrixWorld();
-        camera.updateProjectionMatrix();
-        
-        console.log(`[CameraController] Camera Rotation After lookAt: x=${camera.rotation.x.toFixed(4)}, y=${camera.rotation.y.toFixed(4)}, z=${camera.rotation.z.toFixed(4)}`);
-        
-        // 単純なアプローチ：カメラの位置を変更せず、回転だけを設定
-        if (window.orbitControlsRef) {
-          console.log(`[CameraController] Original Camera Position: x=${camera.position.x.toFixed(4)}, y=${camera.position.y.toFixed(4)}, z=${camera.position.z.toFixed(4)}`);
-          
-          // OrbitControlsのtargetは原点のまま
-          window.orbitControlsRef.target.set(0, 0, 0);
-          console.log('[CameraController] OrbitControls target set to origin (0,0,0)');
-          
-          // カメラの回転を直接設定
-          camera.rotation.copy(targetRotation.current);
-          console.log(`[CameraController] Applied Target Rotation directly: x=${camera.rotation.x.toFixed(4)}, y=${camera.rotation.y.toFixed(4)}, z=${camera.rotation.z.toFixed(4)}`);
-          
-          // カメラの行列を更新
-          camera.updateMatrix();
-          camera.updateMatrixWorld();
-          camera.updateProjectionMatrix();
-          
-          // OrbitControlsを更新
-          window.orbitControlsRef.update();
-          console.log('[CameraController] Updated OrbitControls');
-        } else {
-          console.log('[CameraController] orbitControlsRef not available');
-        }
-      }
-      
-      // 遷移を終了
-      isTransitioning.current = false;
-      console.log('[CameraController] Transition completed');
-      
-      // OrbitControlsを再有効化
-      if (controls) {
-        controls.enabled = true;
-        controls.update();
-        console.log('[CameraController] OrbitControls re-enabled and updated');
-        
-        // カメラの最終状態を確認
-        console.log(`[CameraController] Final Camera Position: x=${camera.position.x.toFixed(4)}, y=${camera.position.y.toFixed(4)}, z=${camera.position.z.toFixed(4)}`);
-        console.log(`[CameraController] Final Camera Rotation: x=${camera.rotation.x.toFixed(4)}, y=${camera.rotation.y.toFixed(4)}, z=${camera.rotation.z.toFixed(4)}`);
-        console.log(`[CameraController] Final Camera LookAt: x=${controls.target.x.toFixed(4)}, y=${controls.target.y.toFixed(4)}, z=${controls.target.z.toFixed(4)}`);
-      }
-    } else if (controls) {
-      // アニメーション中でない場合も controls.update() を呼ぶ (ユーザー操作のため)
-      controls.update();
-    }
-  });
-
-  return null; 
+// 視線方向を設定する（注視点が原点なので、カメラは視線の反対側に置く）
+const setViewDirection = (camera, controls, azimuth, altitude) => {
+  camera.position.set(
+    -VIEW_DISTANCE * Math.sin(azimuth) * Math.cos(altitude),
+    -VIEW_DISTANCE * Math.sin(altitude),
+    VIEW_DISTANCE * Math.cos(azimuth) * Math.cos(altitude)
+  );
+  controls.update();
 };
 
+// カメラコントロールコンポーネント
+const CameraController = ({ focusedObject, selectedDate }) => {
+  const { camera, controls } = useThree();
+  const isInitialized = useRef(false);
+  const transition = useRef(null);
+
+  // 初期視点の設定（北向き・仰角17度）
+  useEffect(() => {
+    if (!controls || isInitialized.current) return;
+    setViewDirection(camera, controls, 0, THREE.MathUtils.degToRad(17));
+    isInitialized.current = true;
+  }, [camera, controls]);
+
+  // ユーザーが操作を始めたらフォーカスの回転を中断する
+  useEffect(() => {
+    if (!controls) return;
+    const cancelTransition = () => {
+      transition.current = null;
+    };
+    controls.addEventListener('start', cancelTransition);
+    return () => controls.removeEventListener('start', cancelTransition);
+  }, [controls]);
+
+  // 選択された天体への回転を開始する
+  useEffect(() => {
+    transition.current = null;
+    if (!focusedObject || !controls) return;
+
+    const isStar = focusedObject.type === 'star';
+    const { debug } = calculatePosition(
+      isStar ? focusedObject.right_ascension : focusedObject.right_ascension_center,
+      isStar ? focusedObject.declination : focusedObject.declination_center,
+      selectedDate
+    );
+
+    const direction = camera.getWorldDirection(new THREE.Vector3());
+    const fromAzimuth = Math.atan2(direction.x, -direction.z);
+    const azimuthDelta = THREE.MathUtils.degToRad(debug.azimuth) - fromAzimuth;
+
+    transition.current = {
+      elapsed: 0,
+      fromAzimuth,
+      // 近い側に回るよう -π〜π に正規化する
+      azimuthDelta: Math.atan2(Math.sin(azimuthDelta), Math.cos(azimuthDelta)),
+      fromAltitude: Math.asin(THREE.MathUtils.clamp(direction.y, -1, 1)),
+      toAltitude: THREE.MathUtils.degToRad(debug.altitude)
+    };
+  }, [focusedObject, selectedDate, camera, controls]);
+
+  useFrame((_, delta) => {
+    const current = transition.current;
+    if (!current) return;
+
+    current.elapsed += delta;
+    const progress = THREE.MathUtils.smoothstep(current.elapsed, 0, FOCUS_DURATION);
+    setViewDirection(
+      camera,
+      controls,
+      current.fromAzimuth + current.azimuthDelta * progress,
+      THREE.MathUtils.lerp(current.fromAltitude, current.toAltitude, progress)
+    );
+    if (progress >= 1) transition.current = null;
+  });
+
+  return null;
+};
+
+// 3Dモードの星座表示コンポーネント
 const Constellation3D = ({ constellationData, selectedDate, showCompass, showAltitude, focusedObject }) => {
   return (
     <Canvas
@@ -418,15 +301,7 @@ const Constellation3D = ({ constellationData, selectedDate, showCompass, showAlt
       <FovZoom />
       {/* OrbitControlsを再度有効化 */}
       <OrbitControls 
-        ref={(ref) => {
-          if (ref) {
-            // OrbitControlsのインスタンスをコンソールに出力（デバッグ用）
-            console.log('[Constellation3D] OrbitControls instance:', ref);
-            
-            // OrbitControlsのtargetを動的に設定するためのグローバル変数
-            window.orbitControlsRef = ref;
-          }
-        }}
+        makeDefault            // useThree() の controls から参照できるようにする
         enableZoom={false}     // 距離によるズームは無効化（FovZoomで視野角を変更）
         enablePan={false}      // パンを無効化
         enableRotate={true}    // 回転を有効化
