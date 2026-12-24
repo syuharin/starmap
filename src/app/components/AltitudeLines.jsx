@@ -47,6 +47,7 @@ export const AltitudeLines = ({ visible = true }) => {
               -100 * Math.cos(THREE.MathUtils.degToRad(altitude))
             ]}
             center
+            style={{ pointerEvents: 'none' }}
           >
             <div style={{
               color: 'white',
