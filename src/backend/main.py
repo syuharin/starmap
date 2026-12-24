@@ -196,6 +196,8 @@ async def get_constellations():
                 stars_data.append(
                     {
                         "name": star.name,
+                        "name_jp": star.common_name_jp,
+                        "bayer_designation": star.bayer_designation,
                         "right_ascension": star.right_ascension,
                         "declination": star.declination,
                         "magnitude": star.magnitude,
