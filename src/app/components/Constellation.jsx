@@ -128,6 +128,32 @@ const Star2D = ({ position, magnitude, name }) => {
   return <canvas ref={canvasRef} width={900} height={600} style={{ position: 'absolute', top: 0, left: 0 }} />;
 };
 
+// OrbitControlsは注視点の周りを回るため、注視点を原点に置き、
+// カメラをごくわずかに離すことで「原点から見回す」視点を実現する
+const VIEW_DISTANCE = 0.1;
+const INITIAL_FOV = 75;
+const MIN_FOV = 20;
+const MAX_FOV = 90;
+
+// ホイール操作で視野角を変更するコンポーネント
+const FovZoom = () => {
+  const { camera, gl } = useThree();
+
+  useEffect(() => {
+    const handleWheel = (event) => {
+      event.preventDefault();
+      camera.fov = THREE.MathUtils.clamp(camera.fov + event.deltaY * 0.05, MIN_FOV, MAX_FOV);
+      camera.updateProjectionMatrix();
+    };
+
+    const element = gl.domElement;
+    element.addEventListener('wheel', handleWheel, { passive: false });
+    return () => element.removeEventListener('wheel', handleWheel);
+  }, [camera, gl]);
+
+  return null;
+};
+
 // 3Dモードの星座表示コンポーネント
 // カメラコントロールコンポーネント
 const CameraController = ({ focusedObject, selectedDate }) => { // selectedDate を受け取る
@@ -139,16 +165,12 @@ const CameraController = ({ focusedObject, selectedDate }) => { // selectedDate 
   // 初期視点の設定
   useEffect(() => {
     if (!isInitialized.current) {
-      // カメラを南側に配置し、北向きに設定
-      const radius = 100;
-      const elevation = 17; // 度単位
-      const elevationRad = THREE.MathUtils.degToRad(elevation);
-      
-      // カメラの位置を設定（南側の高い位置）
+      // 北向き・仰角17度の視点に設定（注視点の反対側にカメラを置く）
+      const elevationRad = THREE.MathUtils.degToRad(17);
       camera.position.set(
         0,
-        radius * Math.sin(elevationRad),
-        radius * Math.cos(elevationRad)
+        -VIEW_DISTANCE * Math.sin(elevationRad),
+        VIEW_DISTANCE * Math.cos(elevationRad)
       );
       
       // 原点（方位円の中心）を見る
@@ -333,11 +355,11 @@ const Constellation3D = ({ constellationData, selectedDate, showCompass, showAlt
   return (
     <Canvas
       camera={{
-        position: [0, 0, 100],  // 南側に配置
+        position: [0, 0, VIEW_DISTANCE],
         up: [0, 1, 0],          // Y軸を上に設定
-        near: 0.1,
+        near: 0.01,
         far: 200,
-        fov: 75
+        fov: INITIAL_FOV
       }}
       onCreated={({ gl }) => {
         gl.setClearColor('#000000', 1);
@@ -393,6 +415,7 @@ const Constellation3D = ({ constellationData, selectedDate, showCompass, showAlt
         selectedDate={selectedDate} 
       />
       <AltitudeLines visible={showAltitude} />
+      <FovZoom />
       {/* OrbitControlsを再度有効化 */}
       <OrbitControls 
         ref={(ref) => {
@@ -404,14 +427,14 @@ const Constellation3D = ({ constellationData, selectedDate, showCompass, showAlt
             window.orbitControlsRef = ref;
           }
         }}
-        enableZoom={false}     // ズームを無効化
+        enableZoom={false}     // 距離によるズームは無効化（FovZoomで視野角を変更）
         enablePan={false}      // パンを無効化
         enableRotate={true}    // 回転を有効化
         rotateSpeed={0.4}      // 回転速度
-        minDistance={100}      // カメラを球面上に固定
-        maxDistance={100}      // カメラを球面上に固定
-        minPolarAngle={Math.PI * 0.05}  // 天頂付近まで（約9度）
-        maxPolarAngle={Math.PI * 0.9}   // 地平線付近まで（約162度）
+        minDistance={VIEW_DISTANCE}  // カメラを原点付近に固定
+        maxDistance={VIEW_DISTANCE}
+        minPolarAngle={Math.PI * 0.05}  // 見下ろす側の限界（約-81度）
+        maxPolarAngle={Math.PI * 0.999} // 見上げる側の限界（ほぼ天頂）
         target={[0, 0, 0]}     // 回転の中心を方位円の中心に設定
         enableDamping={false}  // 減衰を無効化（カメラの回転を即座に反映させるため）
         dampingFactor={0.05}   // 減衰係数
