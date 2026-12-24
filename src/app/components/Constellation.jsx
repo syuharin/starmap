@@ -443,6 +443,7 @@ export const Constellation = ({ selectedDate, showCompass, showAltitude, focused
       try {
         const data = await fetchConstellations(selectedDate);
         setConstellationData(data);
+        setError(null);
       } catch (err) {
         console.error('星座データの取得に失敗しました:', err);
         setError(err.message);
