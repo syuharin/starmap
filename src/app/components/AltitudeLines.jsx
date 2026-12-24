@@ -1,4 +1,4 @@
-import React from 'react';
+import React from 'react'; // Reactインポートを復元
 import { Line, Html } from '@react-three/drei';
 import * as THREE from 'three';
 
@@ -47,6 +47,7 @@ export const AltitudeLines = ({ visible = true }) => {
               -100 * Math.cos(THREE.MathUtils.degToRad(altitude))
             ]}
             center
+            style={{ pointerEvents: 'none' }}
           >
             <div style={{
               color: 'white',
