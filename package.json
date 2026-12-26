@@ -21,6 +21,7 @@
     "@fontsource/roboto": "^5.2.5",
     "@mui/icons-material": "^5.15.7",
     "@mui/material": "^5.15.7",
+    "@mui/system": "^5.18.0",
     "@mui/x-date-pickers": "^7.28.2",
     "@react-three/drei": "^9.122.0",
     "@react-three/fiber": "^8.15.12",

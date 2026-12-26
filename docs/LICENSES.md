@@ -18,6 +18,7 @@
 - @fontsource/roboto: OFL-1.1 (SIL Open Font License 1.1)
 - @mui/icons-material: MIT
 - @mui/material: MIT
+- @mui/system: MIT
 - @mui/x-date-pickers: MIT
 - @react-three/drei: MIT
 - @react-three/fiber: MIT
