@@ -65,12 +65,8 @@ export const searchCelestialObjects = async (query, type = 'all') => {
   }
 };
 
-export const fetchConstellations = async (selectedDate) => {
-    const params = new URLSearchParams();
-    if (selectedDate) {
-        params.append('datetime_str', selectedDate.toISOString());
-    }
-    const response = await fetchWithRetry(`${API_BASE_URL}/constellations?${params}`);
+export const fetchConstellations = async () => {
+    const response = await fetchWithRetry(`${API_BASE_URL}/constellations`);
     if (!response.ok) {
         throw new Error(`星座データの取得に失敗しました (Status: ${response.status})`);
     }
