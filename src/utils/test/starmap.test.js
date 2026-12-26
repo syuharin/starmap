@@ -11,6 +11,18 @@ const {
   generateReport,
 } = require('./puppeteerUtils');
 
+// 高度ラベルの画面上の位置を取得する（真北に固定されているため、日時に関係なく同じ位置に表示される）
+const getAltitudeLabels = (page) => page.evaluate(() => {
+  const labels = [...document.querySelectorAll('[data-testid="constellation-container"] div')];
+  const getCenter = (text) => {
+    const rect = labels.find(element => !element.children.length && element.innerText === text).getBoundingClientRect();
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+  };
+  const horizon = getCenter('0°');
+  const upper = getCenter('20°');
+  return { horizon, upper, interval: Math.hypot(horizon.x - upper.x, horizon.y - upper.y) };
+});
+
 describe('StarMap Component Tests', () => {
   let browser;
   let page;
@@ -117,40 +129,87 @@ describe('StarMap Component Tests', () => {
     }
   }, 30000);
 
-  test('インタラクティブな操作が機能する', async () => {
+  test('ホイール操作で拡大される', async () => {
     try {
-      // コンテナの存在を確認 (data-testidを使用)
-      await page.waitForSelector('[data-testid="starmap-container"]', { timeout: 30000 });
+      await page.waitForSelector('[data-testid="constellation-container"]', { timeout: 30000 });
+      const before = await getAltitudeLabels(page);
 
-      // ズーム操作
-      await page.evaluate(() => {
-        const event = new WheelEvent('wheel', { deltaY: -100 });
-        document.querySelector('[data-testid="starmap-container"]').dispatchEvent(event); // セレクタを修正
-      });
+      await page.mouse.move(640, 400);
+      await page.mouse.wheel({ deltaY: -400 });
       await new Promise(resolve => setTimeout(resolve, 500));
-      const zoomScreenshot = await takeScreenshot(page, 'zoom-test');
-
-      // 回転操作
-      await page.mouse.move(400, 300);
-      await page.mouse.down();
-      await page.mouse.move(500, 400);
-      await page.mouse.up();
-      await new Promise(resolve => setTimeout(resolve, 500));
-      const rotateScreenshot = await takeScreenshot(page, 'rotation-test');
+      const after = await getAltitudeLabels(page);
+      const screenshotPath = await takeScreenshot(page, 'zoom-test');
 
       const testResult = {
-        name: 'インタラクション操作テスト',
-        passed: true, // スクリーンショットで目視確認
-        details: {
-          zoomScreenshot,
-          rotateScreenshot,
-        },
+        name: 'ホイールズームテスト',
+        passed: after.interval > before.interval * 1.2,
+        details: { before, after, screenshotPath },
       };
 
       testResults.push(testResult);
       expect(testResult.passed).toBe(true);
     } catch (error) {
-      console.error('インタラクションテストに失敗:', error);
+      console.error('ホイールズームテストに失敗:', error);
+      throw error;
+    }
+  }, 30000);
+
+  test('ドラッグ操作で星図が回転する', async () => {
+    try {
+      await page.waitForSelector('[data-testid="constellation-container"]', { timeout: 30000 });
+      const before = await getAltitudeLabels(page);
+
+      await page.mouse.move(640, 400);
+      await page.mouse.down();
+      await page.mouse.move(740, 400, { steps: 5 });
+      await page.mouse.up();
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const after = await getAltitudeLabels(page);
+      const screenshotPath = await takeScreenshot(page, 'rotation-test');
+
+      const testResult = {
+        name: 'ドラッグ回転テスト',
+        passed: after.horizon.x - before.horizon.x > 20,
+        details: { before, after, screenshotPath },
+      };
+
+      testResults.push(testResult);
+      expect(testResult.passed).toBe(true);
+    } catch (error) {
+      console.error('ドラッグ回転テストに失敗:', error);
+      throw error;
+    }
+  }, 30000);
+
+  test('ピンチ操作で回転せずに拡大される', async () => {
+    try {
+      await page.waitForSelector('[data-testid="constellation-container"]', { timeout: 30000 });
+      const before = await getAltitudeLabels(page);
+
+      // 二本の指の間隔を100pxから150pxに広げる
+      const upperFinger = await page.touchscreen.touchStart(640, 350);
+      const lowerFinger = await page.touchscreen.touchStart(640, 450);
+      for (let distance = 5; distance <= 25; distance += 5) {
+        await upperFinger.move(640, 350 - distance);
+        await lowerFinger.move(640, 450 + distance);
+      }
+      await upperFinger.end();
+      await lowerFinger.end();
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const after = await getAltitudeLabels(page);
+      const screenshotPath = await takeScreenshot(page, 'pinch-test');
+
+      const testResult = {
+        name: 'ピンチズームテスト',
+        passed: Math.abs(after.interval / before.interval - 1.5) < 0.02 &&
+                Math.abs(after.horizon.x - before.horizon.x) < 1,
+        details: { before, after, screenshotPath },
+      };
+
+      testResults.push(testResult);
+      expect(testResult.passed).toBe(true);
+    } catch (error) {
+      console.error('ピンチズームテストに失敗:', error);
       throw error;
     }
   }, 30000);
