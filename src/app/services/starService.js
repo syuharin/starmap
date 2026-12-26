@@ -1,9 +1,6 @@
-// 星図データを取得するサービス
-// 環境変数からAPI URLを取得、またはホスト名に基づいて決定
-const API_BASE_URL = process.env.REACT_APP_API_URL || 
-  (window.location.hostname === 'localhost'
-    ? 'http://localhost:8000'
-    : 'https://starmap-backend.replit.app'); // ReplitのバックエンドURLに変更
+// 星図データを Supabase の Data API から取得するサービス
+const SUPABASE_URL = process.env.REACT_APP_SUPABASE_URL.replace(/\/+$/, '');
+const SUPABASE_KEY = process.env.REACT_APP_SUPABASE_KEY;
 
 // --- 新しく追加するヘルパー関数 ---
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
@@ -35,25 +32,48 @@ const fetchWithRetry = async (url, options, retries = 3, delay = 1000) => {
 };
 // --- ヘルパー関数ここまで ---
 
-export const searchCelestialObjects = async (query, type = 'all') => {
-  try {
-    const url = `${API_BASE_URL}/search?query=${encodeURIComponent(query)}&type=${type}`;
-    const response = await fetchWithRetry(url);
-    if (!response.ok) {
-      // fetchWithRetry内でリトライ失敗時のログは出るので、ここではシンプルに
-      throw new Error(`検索に失敗しました (Status: ${response.status})`);
-    }
-    return await response.json();
-  } catch (error) {
-    console.error('検索API呼び出しで最終的なエラー:', error);
-    throw error; // エラーを再スロー
+const fetchTable = async (table, params) => {
+  const url = `${SUPABASE_URL}/rest/v1/${table}?${new URLSearchParams(params)}`;
+  const response = await fetchWithRetry(url, { headers: { apikey: SUPABASE_KEY } });
+  if (!response.ok) {
+    throw new Error(`データの取得に失敗しました (Status: ${response.status})`);
   }
+  return await response.json();
+};
+
+// いずれかの列にキーワードを含む行を探す条件
+const containsKeyword = (columns, keyword) => {
+  const pattern = `"*${keyword.replace(/[\\"]/g, '\\$&')}*"`;
+  return `(${columns.map(column => `${column}.ilike.${pattern}`).join(',')})`;
+};
+
+export const searchCelestialObjects = async (query) => {
+  const [stars, constellations] = await Promise.all([
+    fetchTable('stars', {
+      select: 'id,name,name_jp,bayer_designation,right_ascension,declination',
+      or: containsKeyword(['name', 'name_jp', 'bayer_designation'], query),
+      order: 'id'
+    }),
+    fetchTable('constellations', {
+      select: 'id,name,name_jp,right_ascension_center,declination_center',
+      or: containsKeyword(['name', 'name_jp', 'abbreviation'], query),
+      order: 'id'
+    })
+  ]);
+  return { stars, constellations };
 };
 
 export const fetchConstellations = async () => {
-    const response = await fetchWithRetry(`${API_BASE_URL}/constellations`);
-    if (!response.ok) {
-        throw new Error(`星座データの取得に失敗しました (Status: ${response.status})`);
-    }
-    return await response.json();
+  const endpoint = 'name,right_ascension,declination';
+  const constellations = await fetchTable('constellations', {
+    select: [
+      'name',
+      'stars(name,name_jp,bayer_designation,right_ascension,declination,magnitude)',
+      `lines:constellation_lines(star1:stars!star1_id(${endpoint}),star2:stars!star2_id(${endpoint}))`
+    ].join(','),
+    order: 'id',
+    'stars.order': 'id',
+    'lines.order': 'id'
+  });
+  return { constellations };
 };

@@ -53,7 +53,7 @@ GPSや手動入力による位置情報、カレンダーによる日時指定�
 ## セットアップ手順
 
 ### 必要条件
-- Node.js (v18以上)
+- Node.js (v20.12以上)
 - Python (v3.10以上)
 - npm または yarn
 
@@ -107,12 +107,18 @@ npm run dev:backend
 ```
 バックエンドサーバーは http://localhost:8000 で起動します。
 
-2. フロントエンドの開発サーバーの起動（新しいターミナルで実行）
+2. プロジェクトルートの `.env` に Supabase の接続先を設定（公開用キーのみ。`sb_secret_` で始まるキーは使わないこと）
+```dotenv
+REACT_APP_SUPABASE_URL=https://<project-ref>.supabase.co
+REACT_APP_SUPABASE_KEY=sb_publishable_...
+```
+
+3. フロントエンドの開発サーバーの起動（新しいターミナルで実行）
 ```bash
 npm run dev:frontend
 ```
 
-3. アプリケーションへのアクセス
+4. アプリケーションへのアクセス
 - フロントエンド: http://localhost:3002
 - バックエンドAPI: http://localhost:8000
 
@@ -155,7 +161,8 @@ npm run dev:frontend
    - **Output Directory**: `dist`
    - **Install Command**: `npm install`
 3. 環境変数を設定します。
-   - `REACT_APP_API_URL`: Replitで控えておいたバックエンドの公開URL
+   - `REACT_APP_SUPABASE_URL`: Supabase の Project URL
+   - `REACT_APP_SUPABASE_KEY`: Supabase の Publishable key
 4. デプロイを実行します。デプロイ完了後、公開されたフロントエンドのURLをReplitの `FRONTEND_URL` 環境変数に設定します（必要であればReplitを再起動）。
 
 ## 開発プロセス

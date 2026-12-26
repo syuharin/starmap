@@ -34,6 +34,9 @@ jobs:
 
     - name: フロントエンドのビルド
       run: npm run build
+      env:
+        REACT_APP_SUPABASE_URL: https://example.supabase.co
+        REACT_APP_SUPABASE_KEY: example
 
   backend:
     runs-on: ubuntu-latest
