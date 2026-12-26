@@ -4,15 +4,14 @@
   "description": "星図表示アプリケーション",
   "type": "module",
   "scripts": {
-    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
-    "dev:backend": "cd src/backend && python -m uvicorn main:app --reload --port 8000",
+    "dev": "npm run dev:frontend",
     "dev:frontend": "webpack serve --mode development --port 3002",
     "build": "webpack --mode production",
     "test": "jest",
     "test:visual": "jest src/utils/test/starmap.test.js",
     "test:visual:dev": "concurrently \"npm run dev:frontend\" \"wait-on http://localhost:3002 && npm run test:visual\"",
     "lint": "eslint src/**/*.{js,jsx,ts,tsx}",
-    "ci:frontend": "npm run lint && concurrently -k -s first \"npm run dev:backend\" \"npm run dev:frontend\" \"wait-on http://localhost:8000/docs http://localhost:3002 && npm test\" && npm run build"
+    "ci:frontend": "npm run lint && concurrently -k -s first \"npm run dev:frontend\" \"wait-on http://localhost:3002 && npm test\" && npm run build"
   },
   "author": "",
   "license": "MIT",

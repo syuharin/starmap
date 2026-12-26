@@ -83,7 +83,6 @@ export default [
         ".webpack/",
         "coverage/",
         "test-results/",
-        "src/backend/", // バックエンドコードは対象外
         "src/mobile/", // モバイルコードは対象外 (もしあれば)
         "babel.config.js",
         "webpack.config.js",

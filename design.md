@@ -113,12 +113,12 @@
 
 ### 7.1 開発技術
 - **フロントエンド:** React + WebGL（Three.js）
-- **バックエンド:** Python（FastAPI）、PostgreSQL (ローカル), Neon (本番)
+- **バックエンド:** Supabase（PostgreSQL、Data API）
 - **UI/UXライブラリ:** Material-UI
 - **状態管理:** Redux Toolkit
 
 ### 7.2 データ処理の分離
-- 星図計算・データ取得ロジックはバックエンドAPI化する
+- 星の位置は画面側で計算し、星・星座のデータは Supabase の Data API から取得する
 
 ---
 
@@ -127,10 +127,8 @@
 ### 7.1 GitHub Actions
 - プッシュ時の自動テスト実行
   - フロントエンド：Jest + React Testing Library
-  - バックエンド：pytest
 - コードスタイルチェック
   - JavaScript/React：ESLint
-  - Python：Flake8
 - セキュリティスキャン
   - 依存パッケージの脆弱性チェック
   - Snykによるセキュリティ分析
@@ -140,7 +138,7 @@
 - プルリクエスト時の自動レビュー
 - 品質基準
   - テストカバレッジ80%以上
-  - ESLint/Flake8の警告ゼロ
+  - ESLintの警告ゼロ
   - 複雑度スコアの制限（10以下）
 
 ## 8. 制約

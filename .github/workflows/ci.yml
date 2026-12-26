@@ -37,28 +37,3 @@ jobs:
       env:
         REACT_APP_SUPABASE_URL: https://example.supabase.co
         REACT_APP_SUPABASE_KEY: example
-
-  backend:
-    runs-on: ubuntu-latest
-
-    defaults:
-      run:
-        working-directory: src/backend
-
-    steps:
-    - uses: actions/checkout@v7
-
-    - name: Pythonのセットアップ
-      uses: actions/setup-python@v7
-      with:
-        python-version: '3.10'
-        cache: 'pip'
-
-    - name: 依存パッケージのインストール
-      run: pip install -r requirements.txt pytest flake8 "httpx<0.28"
-
-    - name: Flake8による静的解析
-      run: flake8 . --count --max-complexity=10 --max-line-length=127 --statistics
-
-    - name: バックエンドのテスト実行
-      run: pytest

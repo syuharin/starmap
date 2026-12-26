@@ -9,7 +9,7 @@
 
 ### アーキテクチャ
 - フロントエンド：デスクトップ版はThree.js、モバイル版はSVGベース
-- バックエンド：FastAPI + SQLite（開発環境）/ PostgreSQL（本番環境）
+- バックエンド：Supabase（PostgreSQL、Data API）
 - 共有コンポーネントアーキテクチャを採用
 
 ### API設計
@@ -19,17 +19,13 @@
 
 ### デプロイ戦略
 - フロントエンド：Vercelへのデプロイ
-  - 環境変数`REACT_APP_API_URL`でバックエンドAPIのURLを設定
-  - ビルドコマンド：`npm run build:mobile`
+  - 環境変数`REACT_APP_SUPABASE_URL`と`REACT_APP_SUPABASE_KEY`（公開用キー）で接続先を設定
+  - ビルドコマンド：`npm run build`
   - 出力ディレクトリ：`dist`
-  - ルートファイル：`mobile.html`
+  - ルートファイル：`index.html`
 
-- バックエンド：Renderへのデプロイ
-  - PostgreSQLへの移行
-  - 環境変数`DATABASE_URL`でデータベース接続URLを設定
-  - 環境変数`FRONTEND_URL`でフロントエンドURLを設定
-  - `render.yaml`による設定
-  - データ移行スクリプト：`migrate_to_postgres.py`
+- データベース：Supabase
+  - テーブル、初期データ、権限は`supabase/setup.sql`で管理
 
 ## 既知の課題
 - WSL環境でのテスト実行の安定性

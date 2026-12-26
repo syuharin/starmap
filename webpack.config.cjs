@@ -67,14 +67,6 @@ module.exports = (env, argv) => { // Use function form to access mode
     },
     hot: true,
     port: 3002, // Keep dev server port
-    proxy: {
-      '/api': {
-        target: 'http://localhost:8000', // Keep backend proxy
-        pathRewrite: { '^/api': '' },
-        secure: false,
-        changeOrigin: true,
-      }
-    },
     historyApiFallback: true, // For single-page applications
   },
   optimization: {

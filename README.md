@@ -46,15 +46,12 @@ GPSや手動入力による位置情報、カレンダーによる日時指定�
 - dayjs（日時処理）
 
 ### バックエンド
-- Python
-- FastAPI
-- PostgreSQL (ローカル開発), Neon (本番)
+- Supabase（PostgreSQL、Data API）
 
 ## セットアップ手順
 
 ### 必要条件
 - Node.js (v20.12以上)
-- Python (v3.10以上)
 - npm または yarn
 
 ### 開発環境のセットアップ
@@ -70,57 +67,24 @@ git clone https://github.com/syuharin/starmap.git
 cd starmap
 ```
 
-2. フロントエンドの依存パッケージインストール
+2. 依存パッケージのインストール
 ```bash
 npm install
 ```
 
-3. バックエンドの依存パッケージインストール
-```bash
-cd src/backend
-pip install -r requirements.txt
-cd ../..
-```
-
-4. ローカルデータベースの設定 (PostgreSQL)
-   - ローカルにPostgreSQLをインストールし、データベース（例: `starmap`）とユーザーを作成します。
-   - プロジェクトルートに `.env` ファイルを作成し、以下の形式でデータベース接続情報を記述します。
-     ```dotenv
-     DATABASE_URL=postgresql://<user>:<password>@<host>:<port>/starmap
-     FRONTEND_URL=http://localhost:3003 # 開発用フロントエンドURL
-     ENVIRONMENT=development
-     ```
-
-5. データベースの初期化
-```bash
-cd src/backend
- python init_db.py
- cd ../..
- ```
-この手順で、まず既存のデータベースの内容がクリアされ、次に `src/backend/data/` ディレクトリにあるCSVファイル（`constellations.csv`, `stars.csv`, `constellation_lines.csv`）から初期データ（オリオン座、北斗七星、夏の大三角など）がデータベースに登録されます。
-
-### 開発サーバーの起動
-
-1. バックエンドサーバーの起動
-```bash
-npm run dev:backend
-```
-バックエンドサーバーは http://localhost:8000 で起動します。
-
-2. プロジェクトルートの `.env` に Supabase の接続先を設定（公開用キーのみ。`sb_secret_` で始まるキーは使わないこと）
+3. プロジェクトルートに `.env` ファイルを作成し、Supabase の接続先を設定（公開用キーのみ。`sb_secret_` で始まるキーは使わないこと）
 ```dotenv
 REACT_APP_SUPABASE_URL=https://<project-ref>.supabase.co
 REACT_APP_SUPABASE_KEY=sb_publishable_...
 ```
+Supabase のプロジェクトがない場合は、[データベース（Supabase）](#データベースsupabase)の手順で作成してください。
 
-3. フロントエンドの開発サーバーの起動（新しいターミナルで実行）
+### 開発サーバーの起動
+
 ```bash
-npm run dev:frontend
+npm run dev
 ```
-
-4. アプリケーションへのアクセス
-- フロントエンド: http://localhost:3002
-- バックエンドAPI: http://localhost:8000
+http://localhost:3002 で起動します。
 
 ### 現在の制限事項
 - オリオン座、北斗七星、夏の大三角のみ表示可能
@@ -129,41 +93,27 @@ npm run dev:frontend
 
 ## デプロイ手順
 
-### クラウドデプロイ (Vercel / Replit / Neon)
+### クラウドデプロイ (Vercel / Supabase)
 本アプリケーションは以下のサービスを使用したクラウドデプロイに対応しています。
 
-#### データベース（Neon）
-1. [Neon](https://neon.tech/) でアカウントを作成し、新しいPostgreSQLプロジェクトを作成します。
-2. 作成したデータベースの接続URL（Connection String）を取得します。
+#### データベース（Supabase）
+1. [Supabase](https://supabase.com/dashboard) で新しいプロジェクトを作成します。
+2. SQL Editor で [`supabase/setup.sql`](supabase/setup.sql) の内容を1回だけ実行します。テーブルと初期データが作成され、公開用キーには読み取りだけが許可されます。
+3. Project URL と Publishable key（`sb_publishable_` で始まるもの）を控えておきます。
 
-#### バックエンド（Replit）
-1. [Replit](https://replit.com/) でアカウントを作成し、GitHubリポジトリをPythonプロジェクトとしてインポートします。
-2. Replitの「Secrets」（環境変数）に以下を設定します。
-   - `DATABASE_URL`: Neonで取得したデータベース接続URL
-   - `FRONTEND_URL`: VercelでデプロイするフロントエンドのURL（後述）
-   - `ENVIRONMENT`: `production`
-3. Replitの「Shell」タブでデータベースを初期化します。このコマンドは既存データをクリアし、CSVファイルからデータを読み込みます。
-   ```bash
-   python src/backend/init_db.py
-   ```
-4. Replitの `.replit` ファイルを以下のように設定します（または確認します）。
-   ```toml
-   run = "cd src/backend && uvicorn main:app --host 0.0.0.0 --port 8080"
-   language = "python3"
-   ```
-5. Replitの「Run」ボタンを押してバックエンドサーバーを起動します。起動後、公開URL（例: `https://<your-repl-name>.replit.dev`）を控えておきます。
+無料プランでは、利用の少ない状態が1週間続くとプロジェクトが一時停止します。停止した場合は、Supabase の管理画面から再開してください。
 
 #### フロントエンド（Vercel）
 1. [Vercel](https://vercel.com/) でアカウントを作成し、GitHubリポジトリと連携します。
 2. 新しいプロジェクトを作成し、以下の設定を行います。
-   - **Framework Preset**: `Create React App` または `React` (推奨)
+   - **Framework Preset**: `Other`
    - **Build Command**: `npm run build`
    - **Output Directory**: `dist`
    - **Install Command**: `npm install`
 3. 環境変数を設定します。
    - `REACT_APP_SUPABASE_URL`: Supabase の Project URL
    - `REACT_APP_SUPABASE_KEY`: Supabase の Publishable key
-4. デプロイを実行します。デプロイ完了後、公開されたフロントエンドのURLをReplitの `FRONTEND_URL` 環境変数に設定します（必要であればReplitを再起動）。
+4. デプロイを実行します。
 
 ## 開発プロセス
 
@@ -177,8 +127,7 @@ npm run dev:frontend
 ### 継続的インテグレーション
 プロジェクトはGitHub Actionsを使用して以下の自動化を行っています：
 - フロントエンドのビルドとテスト
-- バックエンドのテスト（pytestによるユニットテスト）
-- コードスタイルチェック（ESLint, Flake8）
+- コードスタイルチェック（ESLint）
 
 ## ライセンス
 MIT License

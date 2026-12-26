@@ -7,8 +7,7 @@ StarMapプロジェクトへの貢献に興味を持っていただき、あり�
 ## 開発環境のセットアップ
 
 ### 必要条件
-- Node.js (v18以上)
-- Python (v3.10以上)
+- Node.js (v20.12以上)
 - npm または yarn
 
 ### セットアップ手順
@@ -18,22 +17,13 @@ git clone [repository-url]
 cd starmap
 ```
 
-2. フロントエンドの依存パッケージインストール
+2. 依存パッケージのインストール
 ```bash
 npm install
 ```
 
-3. バックエンドの依存パッケージインストール
-```bash
-cd src/backend
-pip install -r requirements.txt
-```
-
-4. データベースの初期化
-```bash
-cd src/backend
-python init_db.py
-```
+3. 環境変数の設定
+   - [README](README.md) の「開発環境のセットアップ」に従い、`.env` に Supabase の接続先を設定
 
 ## 開発プロセス
 
@@ -83,15 +73,8 @@ typeには以下のいずれかを使用：
 - Hooksの命名規則に従うこと
 - 適切なコメントを日本語で記述
 
-### Python
-- PEP 8に従うこと
-- 型ヒントを使用すること
-- ドキュメント文字列を日本語で記述
-- テストコードを追加すること
-
 ## テスト
-- フロントエンド: Jest + React Testing Library
-- バックエンド: pytest
+- Jest + React Testing Library
 - 新機能の追加時は必ずテストを作成すること
 - テストカバレッジは80%以上を維持すること
 
