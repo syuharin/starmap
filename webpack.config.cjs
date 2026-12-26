@@ -5,6 +5,10 @@ const HtmlWebpackPlugin = require('html-webpack-plugin');
 module.exports = (env, argv) => { // Use function form to access mode
   const isProduction = argv.mode === 'production';
 
+  if (isProduction && !process.env.REACT_APP_API_URL) {
+    throw new Error('環境変数 REACT_APP_API_URL が設定されていません。本番ビルドにはバックエンドAPIのURLが必要です。');
+  }
+
   return {
     entry: {
       app: './src/app/index.jsx', // Changed entry point
@@ -44,7 +48,7 @@ module.exports = (env, argv) => { // Use function form to access mode
     // Removed mobile HtmlWebpackPlugin
     new webpack.DefinePlugin({
       'process.env.NODE_ENV': JSON.stringify(argv.mode), // Define NODE_ENV based on mode
-      'process.env.REACT_APP_API_URL': JSON.stringify(process.env.REACT_APP_API_URL || (isProduction ? 'MISSING_API_URL_IN_BUILD' : 'http://localhost:8000')) // Provide default for dev
+      'process.env.REACT_APP_API_URL': JSON.stringify(process.env.REACT_APP_API_URL || 'http://localhost:8000') // Provide default for dev
     })
   ],
   devtool: isProduction ? 'source-map' : 'eval-source-map', // Add source maps
