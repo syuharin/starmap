@@ -48,6 +48,8 @@ class ConstellationLine(Base):
     star2_id = Column(Integer, ForeignKey("stars.id"))
 
     constellation = relationship("Constellation", back_populates="lines")
+    star1 = relationship("Star", foreign_keys=[star1_id])
+    star2 = relationship("Star", foreign_keys=[star2_id])
 
 
 # ユーザー設定モデル
