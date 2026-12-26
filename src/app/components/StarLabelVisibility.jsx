@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { FOCUS_LABEL_GAP } from './CompassRose';
-import { calculateMoonPosition, calculatePosition } from '../utils/astronomy';
+import { getMoonLabelPosition } from './Moon';
+import { calculatePosition } from '../utils/astronomy';
 import { findVisibleLabels } from '../utils/labels';
 
 const projected = new THREE.Vector3();
@@ -12,7 +13,7 @@ const projected = new THREE.Vector3();
 export const StarLabelVisibility = ({ constellations, selectedDate, focusedObject, labelElements, focusLabelRef }) => {
   const stars = useMemo(() => {
     const isFocused = (star) => focusedObject?.type === 'star' && focusedObject.name === star.name;
-    const moon = { name: '月', magnitude: -12.7, position: calculateMoonPosition(selectedDate).position };
+    const moon = { name: '月', magnitude: -12.7, position: getMoonLabelPosition(selectedDate) };
     return constellations
       .flatMap(constellation => constellation.stars)
       .map(star => ({

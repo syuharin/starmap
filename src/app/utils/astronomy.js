@@ -130,3 +130,21 @@ export const calculateMoonPosition = (selectedDate, radius = 100) => {
     THREE.MathUtils.radToDeg(parallax)
   );
 };
+
+// 太陽の方位角・高度を計算し、3D座標に変換する（係数は同書の第25章。視差は小さいため省略）
+export const calculateSunPosition = (selectedDate, radius = 100) => {
+  const t = getJulianCenturies(selectedDate);
+  const anomaly = THREE.MathUtils.degToRad(357.52911 + 35999.05029 * t); // 太陽の平均近点角
+  const longitude = THREE.MathUtils.degToRad(
+    280.46646 + 36000.76983 * t +
+    (1.914602 - 0.004817 * t) * Math.sin(anomaly) + 0.019993 * Math.sin(2 * anomaly)
+  );
+  const obliquity = THREE.MathUtils.degToRad(23.4392911 - 0.0130042 * t);
+
+  return toHorizontalPosition(
+    THREE.MathUtils.radToDeg(Math.atan2(Math.sin(longitude) * Math.cos(obliquity), Math.cos(longitude))),
+    THREE.MathUtils.radToDeg(Math.asin(Math.sin(longitude) * Math.sin(obliquity))),
+    selectedDate,
+    radius
+  );
+};

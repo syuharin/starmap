@@ -5,8 +5,9 @@ import { Line, Html, OrbitControls } from '@react-three/drei';
 import { CompassRose } from './CompassRose';
 import { AltitudeLines } from './AltitudeLines';
 import { CameraController, FovZoom, VIEW_DISTANCE } from './CameraControls';
+import { Moon } from './Moon';
 import { StarLabelVisibility } from './StarLabelVisibility';
-import { calculateMoonPosition, calculatePosition } from '../utils/astronomy';
+import { calculatePosition } from '../utils/astronomy';
 
 const INITIAL_FOV = 75;
 // 二本指の操作はFovZoomがピンチズームとして扱うため、その間は回転させない
@@ -33,21 +34,6 @@ const Star = ({ position, magnitude, name, labelRef }) => {
     </group>
   );
 };
-
-// 月を表示するコンポーネント（半径0.45は、距離100で実際の見かけの大きさ約0.5度に相当する）
-const Moon = ({ position, labelRef }) => (
-  <group position={position}>
-    <mesh>
-      <sphereGeometry args={[0.45, 32, 32]} />
-      <meshBasicMaterial color="#fff4c2" />
-    </mesh>
-    <Html zIndexRange={[100, 0]} style={{ pointerEvents: 'none' }}>
-      <div ref={labelRef} style={{ color: '#fff4c2', fontSize: '12px', whiteSpace: 'nowrap' }}>
-        月
-      </div>
-    </Html>
-  </group>
-);
 
 // 星座線を表示するコンポーネント
 const ConstellationLine = ({ start, end }) => {
@@ -127,7 +113,7 @@ export const Constellation3D = ({ constellationData, selectedDate, showCompass, 
         )}
       </group>
       <Moon
-        position={calculateMoonPosition(selectedDate).position}
+        selectedDate={selectedDate}
         labelRef={(element) => { labelElements.current.set('月', element); }}
       />
       <CameraController focusedObject={focusedObject} selectedDate={selectedDate} /> 
