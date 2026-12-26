@@ -15,7 +15,7 @@ echo --- Installing Python dependencies ---
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 REM Install testing/linting/formatting tools if not already in requirements.txt
-pip install pytest pytest-cov flake8 black || echo Testing/linting/formatting tools might already be installed via requirements.txt
+pip install pytest pytest-cov flake8 black "httpx<0.28" || echo Testing/linting/formatting tools might already be installed via requirements.txt
 
 REM Run Black formatter
 echo --- Running Black Formatter ---

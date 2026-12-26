@@ -52,7 +52,7 @@ jobs:
         cache: 'pip'
 
     - name: 依存パッケージのインストール
-      run: pip install -r requirements.txt pytest flake8
+      run: pip install -r requirements.txt pytest flake8 "httpx<0.28"
 
     - name: Flake8による静的解析
       run: flake8 . --count --max-complexity=10 --max-line-length=127 --statistics
