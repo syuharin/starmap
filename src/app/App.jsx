@@ -42,6 +42,11 @@ export default function App() {
   const [focusedObject, setFocusedObject] = useState(null);
 
   const activeShower = useMemo(() => getActiveMeteorShower(selectedDate), [selectedDate]);
+  const visibleShower = showMeteors ? activeShower : null;
+  // 選択中の流星群が表示されていない間は、選択していないものとして扱う
+  const visibleFocus = focusedObject?.type === 'meteorShower' && focusedObject.name !== visibleShower?.name
+    ? null
+    : focusedObject;
 
   // フォーカス解除のハンドラー
   const handleClearFocus = () => {
@@ -96,7 +101,7 @@ export default function App() {
             <Typography variant="h6" component="div" sx={{ flexGrow: 0, mr: 2, display: { xs: 'none', sm: 'block' } }}>
               星図表示アプリケーション
             </Typography>
-            <SearchBar onResultSelect={setFocusedObject} />
+            <SearchBar onResultSelect={setFocusedObject} meteorShowerName={visibleShower?.name} />
             <Box sx={{ flexGrow: 1 }} />
             <IconButton
               onClick={() => setShowCompass(!showCompass)}
@@ -149,8 +154,8 @@ export default function App() {
             showCompass={showCompass}
             showAltitude={showAltitude}
             selectedDate={selectedDate}
-            focusedObject={focusedObject}
-            meteorShower={showMeteors ? activeShower : null}
+            focusedObject={visibleFocus}
+            meteorShower={visibleShower}
           />
         </Box>
         <TimePlayback
