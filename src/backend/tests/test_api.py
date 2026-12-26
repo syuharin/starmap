@@ -2,6 +2,11 @@ import csv
 from pathlib import Path
 
 import pytest
+from sqlalchemy import create_engine, event
+from sqlalchemy.orm import Session
+
+from database import engine, get_db
+from main import app
 
 DATA_DIR = Path(__file__).parent.parent / "data"
 
@@ -174,3 +179,37 @@ def test_stars_invalid_datetime(client):
 
 def test_stars_requires_location(client):
     assert client.get("/stars").status_code == 422
+
+
+def test_constellations_query_count(client):
+    """星座や星座線の数に応じて問い合わせが増えない"""
+    statements = []
+
+    def record(conn, cursor, statement, *args):
+        statements.append(statement)
+
+    event.listen(engine, "before_cursor_execute", record)
+    try:
+        assert client.get("/constellations").status_code == 200
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+    assert len(statements) == 3
+
+
+@pytest.mark.parametrize("path", ["/constellations", "/search?query=vega"])
+def test_database_error(client, monkeypatch, caplog, tmp_path, path):
+    """DBエラーの詳細は応答に含めず、ログに残す"""
+    broken_engine = create_engine(f"sqlite:///{tmp_path}/missing/test.db")
+
+    def broken_db():
+        with Session(broken_engine) as db:
+            yield db
+
+    monkeypatch.setitem(app.dependency_overrides, get_db, broken_db)
+    response = client.get(path, headers={"Origin": "http://localhost:3002"})
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": "データベースエラーが発生しました"}
+    # CORSヘッダーがないと、ブラウザ側で500と判別できない
+    assert "access-control-allow-origin" in response.headers
+    assert "unable to open database file" in caplog.text
