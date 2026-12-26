@@ -14,8 +14,8 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import ExploreIcon from '@mui/icons-material/Explore';
 import HeightIcon from '@mui/icons-material/Height';
 import dayjs from 'dayjs';
-import { DateTimePicker } from './components/DateTimePicker';
 import { SearchBar } from './components/SearchBar';
+import { TimePlayback } from './components/TimePlayback';
 import { getActiveMeteorShower } from './utils/meteors';
 
 // スターマップコンポーネント (StarMap は App 内で使用)
@@ -38,6 +38,7 @@ export default function App() {
   const [showAltitude, setShowAltitude] = useState(true);
   const [showMeteors, setShowMeteors] = useState(true);
   const [selectedDate, setSelectedDate] = useState(dayjs());
+  const [playDirection, setPlayDirection] = useState(0);
   const [focusedObject, setFocusedObject] = useState(null);
 
   const activeShower = useMemo(() => getActiveMeteorShower(selectedDate), [selectedDate]);
@@ -45,11 +46,6 @@ export default function App() {
   // フォーカス解除のハンドラー
   const handleClearFocus = () => {
     setFocusedObject(null);
-  };
-
-  // 検索結果選択のハンドラー
-  const handleSearchResult = (result) => {
-    setFocusedObject(result);
   };
 
   // ESCキーでフォーカス解除
@@ -64,6 +60,12 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  // 日時選択のハンドラー（選択中の天体があれば、新しい日時の位置に視点を向け直す）
+  const handleDateSelect = (date) => {
+    setSelectedDate(date);
+    setFocusedObject(current => current && { ...current });
+  };
+
   // 背景クリックでフォーカス解除
   const handleBackgroundClick = (event) => {
     // クリックがツールバーやUI要素以外の場合のみフォーカス解除
@@ -72,7 +74,7 @@ export default function App() {
     }
   };
 
-  const theme = createTheme({
+  const theme = useMemo(() => createTheme({
     palette: {
       mode: darkMode ? 'dark' : 'light',
       primary: {
@@ -83,7 +85,7 @@ export default function App() {
         paper: darkMode ? '#1a1a1a' : '#f5f5f5',
       },
     },
-  });
+  }), [darkMode]);
 
   return (
     <ThemeProvider theme={theme}>
@@ -94,12 +96,8 @@ export default function App() {
             <Typography variant="h6" component="div" sx={{ flexGrow: 0, mr: 2, display: { xs: 'none', sm: 'block' } }}>
               星図表示アプリケーション
             </Typography>
-            <SearchBar onResultSelect={handleSearchResult} />
+            <SearchBar onResultSelect={setFocusedObject} />
             <Box sx={{ flexGrow: 1 }} />
-            <DateTimePicker
-              selectedDate={selectedDate}
-              onDateChange={setSelectedDate}
-            />
             <IconButton
               onClick={() => setShowCompass(!showCompass)}
               color="inherit"
@@ -155,6 +153,13 @@ export default function App() {
             meteorShower={showMeteors ? activeShower : null}
           />
         </Box>
+        <TimePlayback
+          selectedDate={selectedDate}
+          onDateChange={setSelectedDate}
+          onDateSelect={handleDateSelect}
+          direction={playDirection}
+          onDirectionChange={setPlayDirection}
+        />
       </Box>
     </ThemeProvider>
   );

@@ -1,75 +1,89 @@
 import React from 'react';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { DateTimePicker as MuiDateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
+import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
+import { DateTimeField } from '@mui/x-date-pickers/DateTimeField';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import dayjs from 'dayjs';
 import 'dayjs/locale/ja';
-import { IconButton, Box, Button, Dialog, DialogActions, DialogContent } from '@mui/material';
-import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
+import { Box, Button, Popover, Slider } from '@mui/material';
 
 dayjs.locale('ja');
 
-export const DateTimePicker = ({ selectedDate, onDateChange }) => {
-  const [open, setOpen] = React.useState(false);
-  // 入力途中の値は星図に反映せず、「決定」で確定する
-  const [draftDate, setDraftDate] = React.useState(selectedDate);
-  const [validationError, setValidationError] = React.useState(null);
+const HOUR_MARKS = [0, 6, 12, 18].map(hour => ({ value: hour * 60, label: `${hour}時` }));
 
-  const handleOpen = () => {
-    setDraftDate(selectedDate);
-    setValidationError(null);
-    setOpen(true);
+// 表示中の日時のボタンと、押すと開く日時の選択画面。選んだ日時はすぐ星図に反映する
+export const DateTimePicker = ({ selectedDate, onDateChange, onOpen }) => {
+  const [anchor, setAnchor] = React.useState(null);
+  const minDate = dayjs().subtract(100, 'year');
+  const maxDate = dayjs().add(100, 'year');
+
+  const handleOpen = (event) => {
+    onOpen();
+    setAnchor(event.currentTarget);
   };
 
-  const handleClose = () => {
-    setOpen(false);
+  // 入力途中の値や範囲外の値は反映しない
+  const handleFieldChange = (date, { validationError }) => {
+    if (date && !validationError) onDateChange(date);
   };
 
-  const handleApply = () => {
-    onDateChange(draftDate);
-    handleClose();
+  const handleTimeChange = (_, minutes) => {
+    onDateChange(selectedDate.hour(Math.floor(minutes / 60)).minute(minutes % 60));
   };
 
   return (
     <>
-      <IconButton
+      <Button
         onClick={handleOpen}
         color="inherit"
-        sx={{ mr: 1 }}
-        aria-label="日時選択"
+        title="日時を選択する"
+        sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}
+        data-testid="current-time"
       >
-        <CalendarTodayIcon />
-      </IconButton>
+        {selectedDate.format('YYYY/MM/DD HH:mm')}
+      </Button>
 
-      <Dialog open={open} onClose={handleClose}>
-        <DialogContent>
-          <Box sx={{ width: '300px' }}>
-            <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="ja">
-              <MuiDateTimePicker
-                label="日時を選択"
-                value={draftDate}
-                onChange={setDraftDate}
-                onError={setValidationError}
-                sx={{ width: '100%' }}
-                minDateTime={dayjs().subtract(100, 'year')}
-                maxDateTime={dayjs().add(100, 'year')}
-                ampm={false}
+      <Popover
+        open={Boolean(anchor)}
+        anchorEl={anchor}
+        onClose={() => setAnchor(null)}
+        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+        transformOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="ja">
+          <Box sx={{ width: 320, pt: 2 }}>
+            <Box sx={{ px: 3 }}>
+              <DateTimeField
+                label="日時"
+                value={selectedDate}
+                onChange={handleFieldChange}
+                minDateTime={minDate}
+                maxDateTime={maxDate}
                 format="YYYY/MM/DD HH:mm"
+                size="small"
+                fullWidth
               />
-            </LocalizationProvider>
+              <Slider
+                value={selectedDate.hour() * 60 + selectedDate.minute()}
+                onChange={handleTimeChange}
+                max={1439}
+                step={10}
+                marks={HOUR_MARKS}
+                color="secondary"
+                aria-label="時刻"
+                sx={{ mt: 1 }}
+              />
+            </Box>
+            <DateCalendar
+              value={selectedDate}
+              onChange={onDateChange}
+              minDate={minDate}
+              maxDate={maxDate}
+              slotProps={{ calendarHeader: { format: 'YYYY年M月' } }}
+            />
           </Box>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleClose} color="inherit">キャンセル</Button>
-          <Button
-            onClick={handleApply}
-            color="inherit"
-            disabled={!draftDate?.isValid() || validationError !== null}
-          >
-            決定
-          </Button>
-        </DialogActions>
-      </Dialog>
+        </LocalizationProvider>
+      </Popover>
     </>
   );
 };

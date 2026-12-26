@@ -214,6 +214,87 @@ describe('StarMap Component Tests', () => {
     }
   }, 30000);
 
+  test('時間を早送り・巻き戻しすると月が動き、止めると動かなくなる', async () => {
+    try {
+      await page.waitForSelector('[data-testid="constellation-container"]', { timeout: 30000 });
+      const getState = () => page.evaluate(() => {
+        const labels = [...document.querySelectorAll('[data-testid="constellation-container"] div')];
+        const moon = labels.find(element => !element.children.length && element.textContent.trim() === '月');
+        return {
+          time: document.querySelector('[data-testid="current-time"]').innerText,
+          moon: moon.closest('[style*="translate3d"]').style.transform,
+        };
+      });
+
+      const before = await getState();
+      await page.click('[title="時間を早送りする"]');
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      await page.click('[title="時間を止める"]');
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const after = await getState();
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const stopped = await getState();
+      await page.click('[title="時間を巻き戻す"]');
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      await page.click('[title="時間を止める"]');
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const rewound = await getState();
+      const screenshotPath = await takeScreenshot(page, 'playback-test');
+
+      const getMinutes = (from, to) => (new Date(to.time) - new Date(from.time)) / 60000;
+      const testResult = {
+        name: '時間の早送りテスト',
+        passed: getMinutes(before, after) >= 10 && after.moon !== before.moon &&
+                stopped.time === after.time && stopped.moon === after.moon &&
+                getMinutes(stopped, rewound) <= -10 && rewound.moon !== stopped.moon,
+        details: { before, after, stopped, rewound, screenshotPath },
+      };
+
+      testResults.push(testResult);
+      expect(testResult.passed).toBe(true);
+    } catch (error) {
+      console.error('時間の早送りテストに失敗:', error);
+      throw error;
+    }
+  }, 30000);
+
+  test('日時を入力・カレンダー・スライダーで指定できる', async () => {
+    try {
+      await page.waitForSelector('[data-testid="current-time"]', { timeout: 30000 });
+      const getTime = () => page.$eval('[data-testid="current-time"]', element => element.innerText);
+
+      await page.click('[data-testid="current-time"]');
+      await page.waitForSelector('[role="gridcell"]');
+      await page.focus('.MuiPopover-paper input[type="text"]');
+      await page.keyboard.down('Control');
+      await page.keyboard.press('KeyA');
+      await page.keyboard.up('Control');
+      await page.keyboard.type('202708122130');
+      const typed = await getTime();
+      await new Promise(resolve => setTimeout(resolve, 500)); // カレンダーの月が切り替わるのを待つ
+      await page.evaluate(() => {
+        [...document.querySelectorAll('button[role="gridcell"]')].find(day => day.innerText === '20').click();
+      });
+      const picked = await getTime();
+      await page.focus('[aria-label="時刻"]');
+      await page.keyboard.press('ArrowRight');
+      const slid = await getTime();
+      const screenshotPath = await takeScreenshot(page, 'date-select-test');
+
+      const testResult = {
+        name: '日時指定テスト',
+        passed: typed === '2027/08/12 21:30' && picked === '2027/08/20 21:30' && slid === '2027/08/20 21:40',
+        details: { typed, picked, slid, screenshotPath },
+      };
+
+      testResults.push(testResult);
+      expect(testResult.passed).toBe(true);
+    } catch (error) {
+      console.error('日時指定テストに失敗:', error);
+      throw error;
+    }
+  }, 30000);
+
   test('検索機能が正しく動作する', async () => {
     try {
       await page.waitForSelector('[data-testid="constellation-container"]', { timeout: 30000 });

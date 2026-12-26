@@ -4,7 +4,8 @@ import { searchCelestialObjects } from '../services/starService';
 import StarIcon from '@mui/icons-material/Star';
 import PublicIcon from '@mui/icons-material/Public';
 
-export const SearchBar = ({ onResultSelect }) => {
+// 時間の早送り中に毎フレーム作り直さないよう、memo で囲む
+export const SearchBar = React.memo(function SearchBar({ onResultSelect }) {
   const [open, setOpen] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const [options, setOptions] = useState([]);
@@ -103,4 +104,4 @@ export const SearchBar = ({ onResultSelect }) => {
       )}
     />
   );
-};
+});

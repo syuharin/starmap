@@ -1,12 +1,13 @@
 import React, { useRef } from 'react';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
-import { Line, Html, OrbitControls } from '@react-three/drei';
+import { Html, OrbitControls } from '@react-three/drei';
 import { CompassRose } from './CompassRose';
 import { AltitudeLines } from './AltitudeLines';
 import { CameraController, FovZoom, VIEW_DISTANCE } from './CameraControls';
 import { MeteorShower } from './MeteorShower';
 import { Moon } from './Moon';
+import { MovingLine } from './MovingLine';
 import { StarLabelVisibility } from './StarLabelVisibility';
 import { calculatePosition } from '../utils/astronomy';
 
@@ -14,34 +15,38 @@ const INITIAL_FOV = 75;
 // 二本指の操作はFovZoomがピンチズームとして扱うため、その間は回転させない
 const TOUCHES = { ONE: THREE.TOUCH.ROTATE, TWO: null };
 
-// 星を表示するコンポーネント
-const Star = ({ position, magnitude, name, labelRef }) => {
+// 星と星名を表示するコンポーネント
+// 時間の早送り中に毎フレーム作り直さないよう、memo で囲み、位置は親の group で指定する
+const Star = React.memo(function Star({ id, magnitude, name, labelElements }) {
   // 等級から星の大きさを計算（等級が小さいほど明るい＝大きく表示）
   const size = Math.max(0.05, 0.2 - magnitude * 0.03);
   
   return (
-    <group position={position}>
+    <>
       <mesh>
         <sphereGeometry args={[size, 32, 32]} />
         <meshBasicMaterial color="white" />
       </mesh>
       {name && (
         <Html zIndexRange={[100, 0]} style={{ pointerEvents: 'none' }}>
-          <div ref={labelRef} style={{ color: 'white', fontSize: '12px', whiteSpace: 'nowrap' }}>
+          <div
+            ref={(element) => { labelElements.current.set(id, element); }}
+            style={{ color: 'white', fontSize: '12px', whiteSpace: 'nowrap' }}
+          >
             {name}
           </div>
         </Html>
       )}
-    </group>
+    </>
   );
-};
+});
 
 // 星座線を表示するコンポーネント
 const ConstellationLine = ({ start, end }) => {
   const points = [start, end];
   
   return (
-    <Line
+    <MovingLine
       points={points}
       color="white"
       lineWidth={1}
@@ -78,13 +83,14 @@ export const Constellation3D = ({ constellationData, selectedDate, showCompass, 
             const result = calculatePosition(star.right_ascension, star.declination, selectedDate);
             
             return (
-              <Star
-                key={star.name}
-                position={result.position}
-                magnitude={star.magnitude}
-                labelRef={(element) => { labelElements.current.set(star.name, element); }}
-                name={`${star.name_jp || star.name}${star.bayer_designation ? ` (${star.bayer_designation})` : ''}`}
-              />
+              <group key={star.name} position={result.position}>
+                <Star
+                  id={star.name}
+                  magnitude={star.magnitude}
+                  name={`${star.name_jp || star.name}${star.bayer_designation ? ` (${star.bayer_designation})` : ''}`}
+                  labelElements={labelElements}
+                />
+              </group>
             );
           })
         )}
@@ -137,7 +143,7 @@ export const Constellation3D = ({ constellationData, selectedDate, showCompass, 
       <CompassRose 
         visible={showCompass} 
         focusedObject={focusedObject} 
-        selectedDate={selectedDate} 
+        selectedDate={focusedObject && selectedDate} // 天体を選択中のときだけ使う
         focusLabelRef={focusLabelRef}
       />
       <AltitudeLines visible={showAltitude} />
