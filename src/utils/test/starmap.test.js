@@ -330,4 +330,59 @@ describe('StarMap Component Tests', () => {
       throw error;
     }
   }, 30000);
+
+  test('月と、表示中の流星群を検索できる', async () => {
+    try {
+      const selectAll = async () => {
+        await page.keyboard.down('Control');
+        await page.keyboard.press('KeyA');
+        await page.keyboard.up('Control');
+      };
+      const setDate = async (digits) => {
+        await page.click('[data-testid="current-time"]');
+        await page.waitForSelector('[role="gridcell"]');
+        await page.focus('.MuiPopover-paper input[type="text"]');
+        await selectAll();
+        await page.keyboard.type(digits);
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('.MuiPopover-paper', { hidden: true });
+      };
+      // 検索して候補を選択し、名前・方角・高度が星図に表示されるのを待つ
+      const search = async (keyword, optionText, name) => {
+        await page.focus('input[role="combobox"]');
+        await selectAll();
+        await page.keyboard.type(keyword);
+        const option = await page.waitForFunction((text) => (
+          [...document.querySelectorAll('[role="option"]')].find(element => element.innerText === text)
+        ), { timeout: 10000 }, optionText);
+        await option.click();
+        const label = await page.waitForFunction((text) => {
+          const { innerText } = document.querySelector('[data-testid="constellation-container"]');
+          return innerText.match(new RegExp(`${text} [東西南北]+ (高度 \\d+°|地平線下)`))?.[0];
+        }, { timeout: 10000 }, name);
+        return label.jsonValue();
+      };
+
+      await setDate('202612142330');
+      const moon = await search('月', '月 (Moon)', '月');
+      const shower = await search('ふたご', 'ふたご座流星群', 'ふたご座流星群');
+      const screenshotPath = await takeScreenshot(page, 'moon-meteor-search-test');
+
+      // 流星群の時期を過ぎると、選択中の表示も消える
+      await setDate('202612252330');
+      const remaining = await page.$eval('[data-testid="constellation-container"]', element => element.innerText.includes('ふたご座流星群'));
+
+      const testResult = {
+        name: '月・流星群の検索テスト',
+        passed: !!moon && !!shower && !remaining,
+        details: { moon, shower, remaining, screenshotPath },
+      };
+
+      testResults.push(testResult);
+      expect(testResult.passed).toBe(true);
+    } catch (error) {
+      console.error('月・流星群の検索テストに失敗:', error);
+      throw error;
+    }
+  }, 30000);
 });

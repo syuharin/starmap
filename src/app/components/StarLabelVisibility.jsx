@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { FOCUS_LABEL_GAP } from './CompassRose';
+import { FOCUS_LABEL_GAP, getFocusLabelPosition } from './CompassRose';
 import { getMeteorShowerLabelPosition } from './MeteorShower';
 import { getMoonLabelPosition } from './Moon';
 import { calculatePosition } from '../utils/astronomy';
@@ -29,15 +29,10 @@ export const StarLabelVisibility = ({ constellations, selectedDate, focusedObjec
       .sort((a, b) => isFocused(b) - isFocused(a) || a.magnitude - b.magnitude);
   }, [constellations, selectedDate, focusedObject, meteorShower]);
 
-  const focusPosition = useMemo(() => {
-    if (!focusedObject) return null;
-    const isStar = focusedObject.type === 'star';
-    return calculatePosition(
-      isStar ? focusedObject.right_ascension : focusedObject.right_ascension_center,
-      isStar ? focusedObject.declination : focusedObject.declination_center,
-      selectedDate
-    ).position;
-  }, [focusedObject, selectedDate]);
+  const focusPosition = useMemo(
+    () => focusedObject && getFocusLabelPosition(focusedObject, selectedDate),
+    [focusedObject, selectedDate]
+  );
 
   useFrame(({ camera, size }) => {
     camera.updateMatrixWorld();
@@ -61,9 +56,9 @@ export const StarLabelVisibility = ({ constellations, selectedDate, focusedObjec
 
     if (focusPosition) {
       addLabel(focusLabelRef.current, focusPosition, (width, height) => (
-        focusedObject.type === 'star'
-          ? { x: -width / 2, y: -height - FOCUS_LABEL_GAP }
-          : { x: 0, y: 0 }
+        focusedObject.type === 'constellation'
+          ? { x: 0, y: 0 }
+          : { x: -width / 2, y: -height - FOCUS_LABEL_GAP }
       ));
     }
     for (const { name, position } of stars) {
