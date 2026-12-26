@@ -13,7 +13,6 @@
 以下のリストは `package.json` に記載されている主要な直接依存関係のライセンス情報です。
 *注意: `npm list` コマンドのエラーおよび `package-lock.json` のファイルサイズ制限により、一部ライセンスはWeb検索による推定情報です。正確な情報は各ライブラリの公式ドキュメント等でご確認ください。*
 
-- @date-io/dayjs: MIT
 - @emotion/react: MIT
 - @emotion/styled: MIT
 - @fontsource/roboto: OFL-1.1 (SIL Open Font License 1.1)
@@ -22,11 +21,9 @@
 - @mui/x-date-pickers: MIT
 - @react-three/drei: MIT
 - @react-three/fiber: MIT
-- @reduxjs/toolkit: MIT
 - dayjs: MIT
 - react: MIT
 - react-dom: MIT
-- react-redux: MIT
 - three: MIT
 
 ## ライセンスの遵守について
