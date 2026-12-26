@@ -77,25 +77,3 @@ class UserSetting(UserSettingBase):
 
     class Config:
         orm_mode = True
-
-
-# 観測位置関連のスキーマ
-class ObserverLocation(BaseModel):
-    latitude: float = Field(..., ge=-90, le=90, description="緯度")
-    longitude: float = Field(..., ge=-180, le=180, description="経度")
-    altitude: Optional[float] = Field(0, description="高度（メートル）")
-    datetime: Optional[datetime] = None
-
-
-# 天体位置関連のスキーマ
-class CelestialPosition(BaseModel):
-    altitude: float = Field(..., description="高度（度）")
-    azimuth: float = Field(..., description="方位角（度）")
-
-
-# API応答用のスキーマ
-class StarMapResponse(BaseModel):
-    observer: ObserverLocation
-    sun_position: CelestialPosition
-    stars: Optional[List[Star]] = None
-    constellations: Optional[List[Constellation]] = None

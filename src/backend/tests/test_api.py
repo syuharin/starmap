@@ -141,46 +141,6 @@ def test_search_requires_query(client):
     assert client.get("/search").status_code == 422
 
 
-@pytest.mark.parametrize(
-    "datetime_str, altitude, azimuth",
-    [
-        # 期待値は Skyfield を使わず、太陽位置の略算式で求めたもの
-        ("2024-06-21T12:00:00+09:00", 77.20, 198.11),
-        ("2024-12-21T09:00:00+09:00", 19.94, 141.39),
-    ],
-)
-def test_stars_sun_position(client, datetime_str, altitude, azimuth):
-    response = client.get(
-        "/stars",
-        params={
-            "latitude": 35.6812,
-            "longitude": 139.7671,
-            "datetime_str": datetime_str,
-        },
-    )
-    assert response.status_code == 200
-    body = response.json()
-    assert body["observer"] == {
-        "latitude": 35.6812,
-        "longitude": 139.7671,
-        "altitude": 0,
-        "datetime": datetime_str,
-    }
-    assert body["sun_position"]["altitude"] == pytest.approx(altitude, abs=0.05)
-    assert body["sun_position"]["azimuth"] == pytest.approx(azimuth, abs=0.05)
-
-
-def test_stars_invalid_datetime(client):
-    response = client.get(
-        "/stars", params={"latitude": 35, "longitude": 139, "datetime_str": "abc"}
-    )
-    assert response.status_code == 400
-
-
-def test_stars_requires_location(client):
-    assert client.get("/stars").status_code == 422
-
-
 def test_constellations_query_count(client):
     """星座や星座線の数に応じて問い合わせが増えない"""
     statements = []

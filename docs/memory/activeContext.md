@@ -161,7 +161,6 @@
 2. バックエンド
    - FastAPIの採用
    - PostgreSQL (Neon) の使用
-   - Skyfieldによる天体計算
    - RESTful API設計
 
 3. デプロイ戦略

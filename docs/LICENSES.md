@@ -36,8 +36,6 @@
 - fastapi: MIT
 - uvicorn: BSD-3-Clause
 - sqlalchemy: MIT
-- skyfield: MIT
-- numpy: BSD-3-Clause (バンドルされているコンポーネントには他の互換ライセンスが含まれる場合があります)
 - python-dotenv: BSD-3-Clause
 - psycopg2-binary: LGPL with exceptions
 

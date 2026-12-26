@@ -34,10 +34,6 @@
     - psycopg2-binary（PostgreSQL接続）
    - Alembic（マイグレーション）
 
-3. 天体計算
-   - Skyfield（天体位置計算）
-   - NumPy（数値計算）
-
 ### 開発ツール
 1. パッケージマネージャー
    - npm/yarn（フロントエンド）
@@ -240,12 +236,7 @@ npm run dev:frontend
    - Yale Bright Star Catalog
    - Hipparcos Catalog
 
-2. 天体計算
-   - Skyfield
-   - DE421 エフェメリス
-   - IAU 2000/2006規約
-
- 3. 補助データ
+ 2. 補助データ
     - 星座線データ（初期データは `src/backend/data/constellation_lines.csv` から）
     - 星座境界データ
     - 天体名データ（多言語、初期データは `src/backend/data/constellations.csv`, `src/backend/data/stars.csv` から）
