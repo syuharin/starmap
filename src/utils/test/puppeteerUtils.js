@@ -17,6 +17,7 @@ const launchTestBrowser = async () => {
       '--disable-setuid-sandbox',
       '--enable-webgl', // Explicitly enable WebGL
       '--ignore-gpu-blacklist', // Ignore GPU blacklist (use with caution)
+      '--enable-unsafe-swiftshader', // GPU のない環境（CI）ではソフトウェアで WebGL を描画する
       // '--use-gl=desktop', // Try forcing desktop GL (might help on some systems)
       // '--enable-features=VaapiVideoDecoder', // Hardware acceleration hints (might vary)
     ],
