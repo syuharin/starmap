@@ -193,7 +193,6 @@ npm run dev:frontend
    - ビルド自動化
    - テスト実行
    - コードスタイルチェック
-   - セキュリティスキャン
    - **ローカル実行:**
      - フロントエンド: `npm run ci:frontend` (Lint, Test, Build) - サーバー起動とテスト実行を連携済み。
      - バックエンド (Linux/WSL): `bash run_ci_backend.sh` (Deps, Flake8, Pytest)

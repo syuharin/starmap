@@ -173,7 +173,6 @@ npm run dev:frontend
 - フロントエンドのビルドとテスト
 - バックエンドのテスト（pytestによるユニットテスト）
 - コードスタイルチェック（ESLint, Flake8）
-- セキュリティスキャン
 
 ## ライセンス
 MIT License
