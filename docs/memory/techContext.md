@@ -23,30 +23,20 @@
    - Canvas 2D（フォールバック）
 
 ### バックエンド
-1. サーバーフレームワーク
-   - Python 3.10+
-   - FastAPI
-   - Uvicorn（ASGIサーバー）
-
- 2. データベース
-    - PostgreSQL（ローカル開発環境、本番環境はNeon）
-    - SQLAlchemy（ORM）
-    - psycopg2-binary（PostgreSQL接続）
-   - Alembic（マイグレーション）
+1. Supabase
+   - PostgreSQL（データベース）
+   - Data API（PostgREST による自動生成API）
 
 ### 開発ツール
 1. パッケージマネージャー
-   - npm/yarn（フロントエンド）
-   - pip（バックエンド）
+   - npm/yarn
 
 2. ビルドツール
    - webpack
    - TypeScript Compiler
-   - Python setuptools
 
 3. テストフレームワーク
-   - Jest + React Testing Library（フロントエンド）
-   - pytest（バックエンド）
+   - Jest + React Testing Library
    - Puppeteer（ヘッドレステスト）
      - **注意:** ヘッドレスモードではWebGLのサポートが不安定な場合がある。テスト実行時にWebGL関連のエラーが発生する場合、`--enable-webgl`, `--ignore-gpu-blacklist` などの起動オプション追加や、ヘッドフルモード (`headless: false`) でのデバッグが必要になることがある。
 
@@ -56,11 +46,9 @@
 1. Windows環境
    - Windows 10/11
    - メモリ：8GB以上推奨
-   - Node.js v18以上
-   - Python 3.10以上
+   - Node.js v20.12以上
    - Git for Windows
    - Visual Studio Code
-   - PostgreSQL (ローカル開発用)
 
 2. WSL2環境
    - Windows 10 バージョン2004以降
@@ -71,8 +59,6 @@
 
 ### 環境固有の設定
 1. Windows環境
-   - Pythonの環境変数設定
-   - 仮想環境（venv）の使用
    - npm/yarnのグローバルパッケージ設定
    - VSCode拡張機能の設定
 
@@ -90,7 +76,6 @@
    - メモリリークの対処
 
 2. Windows環境の問題
-   - Python仮想環境の問題
    - npm/yarnのパッケージ問題
    - ポート使用状況の確認
    - パーミッション関連の問題
@@ -107,7 +92,7 @@
    - エラーログの確認方法
    - 再試行メカニズムの利用
    - **ES Module環境での設定ファイル:** `package.json` で `"type": "module"` を指定している場合、CommonJS形式の設定ファイル（例: `babel.config.js`, `webpack.config.js`）は `.cjs` 拡張子に変更する必要がある (`babel.config.cjs`, `webpack.config.cjs`)。ESLint設定 (`eslint.config.js`) 内でこれらの設定ファイルを読み込む場合は、`requireConfigFile: true` を指定する。
-   - **CIスクリプトでのサーバー起動:** E2Eテストなどでフロントエンド・バックエンド両方のサーバーが必要な場合、`concurrently` と `wait-on` を使用してサーバーを並列起動し、準備完了を待機する。`wait-on` では、バックエンドの準備完了確認にルートパス (`/`) ではなく、確実にGETリクエストに応答するエンドポイント（例: `/docs`）を指定する。
+   - **CIスクリプトでのサーバー起動:** E2Eテストなどで開発サーバーが必要な場合、`concurrently` と `wait-on` を使用してサーバーを起動し、準備完了を待機する。
    - **テストセレクタ:** Puppeteerテストで要素を待機する場合、クラス名よりも `data-testid` 属性を使用する方が安定性が高い。
 
 ### IDE/エディタ
@@ -118,7 +103,6 @@
    - 必要な拡張機能：
      - ESLint
      - Prettier
-     - Python
      - TypeScript
      - GitLens
      - Remote - WSL
@@ -138,7 +122,7 @@ wsl --set-default-version 2
 
 # 開発環境のセットアップ
 sudo apt update
-sudo apt install nodejs npm python3 python3-pip
+sudo apt install nodejs npm
 ```
 
 3. フロントエンド環境
@@ -146,40 +130,16 @@ sudo apt install nodejs npm python3 python3-pip
 npm install
 ```
 
-4. バックエンド環境
-```bash
-cd src/backend
-pip install -r requirements.txt
-```
-
-5. ローカルPostgreSQL設定
-   - PostgreSQLをインストールし、データベースとユーザーを作成
-   - プロジェクトルートに `.env` ファイルを作成し、`DATABASE_URL` を設定
+4. 環境変数の設定
+   - プロジェクトルートに `.env` ファイルを作成し、Supabase の接続先を設定
    ```dotenv
-   DATABASE_URL=postgresql://<user>:<password>@<host>:<port>/starmap
-   FRONTEND_URL=http://localhost:3003
-   ENVIRONMENT=development
+   REACT_APP_SUPABASE_URL=https://<project-ref>.supabase.co
+   REACT_APP_SUPABASE_KEY=sb_publishable_...
    ```
 
- 6. データベース初期化
- ```bash
- cd src/backend
- python init_db.py
- cd ../..
- ```
- このコマンドは、まず既存のデータベースの内容をクリアし、次に `src/backend/data/` ディレクトリにあるCSVファイルから初期データを読み込んで登録します。
-
 ### 開発サーバー
-1. バックエンド起動
 ```bash
-cd src/backend
-python main.py
-```
-
-2. フロントエンド起動
-```bash
-# フロントエンド (統合版)
-npm run dev:frontend
+npm run dev
 ```
 
 ## ツール群
@@ -191,19 +151,14 @@ npm run dev:frontend
    - コードスタイルチェック
    - **ローカル実行:**
      - フロントエンド: `npm run ci:frontend` (Lint, Test, Build) - サーバー起動とテスト実行を連携済み。
-     - バックエンド (Linux/WSL): `bash run_ci_backend.sh` (Deps, Flake8, Pytest)
-     - バックエンド (Windows): `run_ci_backend.bat` (Deps, Flake8, Pytest)
 
 2. コード品質
    - ESLint（JavaScript/TypeScript, v9 flat config形式の `eslint.config.js` で設定済み, `@babel/eslint-parser` 使用）
-   - Flake8（Python）
    - Prettier（コードフォーマット）
    - TypeScript（型チェック）
 
 3. テストカバレッジ
    - Jest Coverage
-   - pytest-cov
-   - Codecov連携
 
 ### モニタリング
 1. エラー監視
@@ -220,7 +175,6 @@ npm run dev:frontend
 ### セキュリティ
 1. 依存関係チェック
    - npm audit
-   - safety（Python）
    - Snyk
 
 2. コードスキャン
@@ -237,16 +191,17 @@ npm run dev:frontend
    - Hipparcos Catalog
 
  2. 補助データ
-    - 星座線データ（初期データは `src/backend/data/constellation_lines.csv` から）
+    - 星座線データ（`supabase/setup.sql`）
     - 星座境界データ
-    - 天体名データ（多言語、初期データは `src/backend/data/constellations.csv`, `src/backend/data/stars.csv` から）
+    - 天体名データ（多言語、`supabase/setup.sql`）
 
 ## デプロイメント
 
 ### クラウドデプロイ
 1. フロントエンド（Vercel）
    - 環境変数による設定管理
-     - `REACT_APP_API_URL`：バックエンドAPIのURL
+     - `REACT_APP_SUPABASE_URL`：Supabase の Project URL
+     - `REACT_APP_SUPABASE_KEY`：Supabase の Publishable key
    - ビルド設定
      - ビルドコマンド：`npm run build`
      - 出力ディレクトリ：`dist`
@@ -256,23 +211,9 @@ npm run dev:frontend
      - プレビューデプロイ
      - 自動デプロイ
 
-2. バックエンド（Replit）
-   - Replit設定 (`.replit` ファイル)
-     - スタートコマンド：`cd src/backend && uvicorn main:app --host 0.0.0.0 --port 8080`
-   - 環境変数 (Secrets)
-     - `DATABASE_URL`：Neon PostgreSQL接続URL
-     - `FRONTEND_URL`：VercelフロントエンドURL
-     - `ENVIRONMENT`：`production` または `development`
-   - 依存関係: `src/backend/requirements.txt` を使用
-
-3. データベース（Neon PostgreSQL）
-   - 無料プラン
-   - 自動バックアップ (Neonの機能)
-    - データ初期化
-      - `src/backend/init_db.py` スクリプトでテーブル作成と初期データ（CSVから読み込み）投入
- 
- 4. データ移行 (不要)
-   - SQLiteからの移行スクリプト (`migrate_to_postgres.py`) は使用せず、`init_db.py` で初期化
+2. データベース（Supabase）
+   - 無料プラン（利用の少ない状態が1週間続くと一時停止）
+   - `supabase/setup.sql` を SQL Editor で実行し、テーブルと初期データを作成
 
 ### ビルド設定
 1. フロントエンド
@@ -280,12 +221,6 @@ npm run dev:frontend
    - アセット最適化
    - コード分割
    - 環境変数の注入（DefinePlugin）
-
-2. バックエンド
-   - Python wheels
-   - 依存関係の最適化
-   - 環境変数管理
-   - CORS設定
 
 ### 配布
 1. Webアプリケーション (PC/モバイル)

@@ -57,12 +57,9 @@
    - エラーハンドリング (進行中)
 
 4. デプロイ準備
-   - Vercel/Replit/Neon へのデプロイ完了済み
    - フロントエンド（Vercel）: ビルドコマンド `npm run build` を使用
-   - バックエンド（Replit）: PostgreSQL (Neon) 連携済み
-   - Infrastructure as Code (Replitは `.replit` ファイルで設定済み)
-   - ローカル環境でのPostgreSQL動作確認済み
-   - **クラウドデプロイ完了 (Vercel/Replit/Neon)**
+   - データベース（Supabase）: `supabase/setup.sql` で初期化
+   - **FastAPI (Replit) と Neon から Supabase へ移行済み（2026年12月）**
 
 ## アクティブな課題
 
@@ -138,10 +135,9 @@
    - 独立したテスト環境の構築
    - 自動化されたクリーンアップ
    - エラーハンドリングの強化
- 2. ローカルデータベース
-    - PostgreSQLを使用（`.env`ファイルで`DATABASE_URL`を設定）
-    - 開発環境と本番環境のDBを統一
-    - 初期データは `src/backend/init_db.py` によって `src/backend/data/` 内のCSVファイルから投入される
+ 2. データベース
+    - 開発環境と本番環境で Supabase を使用（`.env`ファイルで接続先を設定）
+    - 初期データは `supabase/setup.sql` で投入する
 
 3. テスト戦略
    - ヘッドレステストの実装
@@ -159,20 +155,14 @@
      - 開発スクリプトの標準化済み
 
 2. バックエンド
-   - FastAPIの採用
-   - PostgreSQL (Neon) の使用
-   - RESTful API設計
+   - Supabase (PostgreSQL, Data API) の使用
 
 3. デプロイ戦略
    - フロントエンド：Vercelへのデプロイ
      - ビルドコマンド: `npm run build`
-     - 環境変数による設定管理 (`REACT_APP_API_URL`)
-   - バックエンド：Replitへのデプロイ
-     - 環境変数による設定管理 (`DATABASE_URL`, `FRONTEND_URL`)
-     - `.replit` ファイルによる設定済み
-    - データベース：Neon (PostgreSQL)
-      - 初期化は `src/backend/init_db.py` で実行（既存データをクリアし、CSVからデータを投入）
-      - 自動バックアップ (Neonの機能)
+     - 環境変数による設定管理 (`REACT_APP_SUPABASE_URL`, `REACT_APP_SUPABASE_KEY`)
+   - データベース：Supabase
+      - 初期化は `supabase/setup.sql` で実行
 
 ### アーキテクチャ改善
 4. API設計の標準化
@@ -216,7 +206,7 @@
    - ドキュメント更新 (メモリーバンク等)
 
 3. クラウドデプロイ (完了済み、維持・監視)
-   - Vercel/Replit/Neon の監視
+   - Vercel/Supabase の監視
    - CI/CD設定 (改善検討)
    - 監視・ロギング設定 (改善検討)
 
@@ -252,4 +242,3 @@
 - **次のステップ:**
     1. メモリーバンクの他のファイル (`techContext.md`, `progress.md`) を更新する。
     2. (必要であれば) PuppeteerテストのWebGL検証 (`validateRendering`) を再度有効化し、根本的な解決策を探る。
-    3. バックエンドのテスト基盤整備 (`src/backend/tests/` へのテストケース追加、カバレッジ向上) に戻る。

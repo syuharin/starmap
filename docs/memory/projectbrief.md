@@ -45,8 +45,7 @@
 ### 技術選定方針
 1. モダンな技術スタック
    - フロントエンド：React (Vercelでホスト)
-   - バックエンド：Python + FastAPI (Replitでホスト)
-   - データベース：PostgreSQL (ローカル), Neon (本番)
+   - バックエンド・データベース：Supabase (PostgreSQL, Data API)
 
 2. パフォーマンス重視
    - WebGL（Three.js）による3D描画

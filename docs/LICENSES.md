@@ -29,16 +29,6 @@
 - react-redux: MIT
 - three: MIT
 
-### バックエンド (Python パッケージ)
-
-以下のリストは `src/backend/requirements.txt` に記載されているライブラリとそのライセンス情報です (`pip show` コマンドおよびWeb検索により確認)。
-
-- fastapi: MIT
-- uvicorn: BSD-3-Clause
-- sqlalchemy: MIT
-- python-dotenv: BSD-3-Clause
-- psycopg2-binary: LGPL with exceptions
-
 ## ライセンスの遵守について
 
 本プロジェクトを使用または貢献する際には、プロジェクト自体のライセンスおよび依存ライブラリのライセンス条件を遵守してください。
