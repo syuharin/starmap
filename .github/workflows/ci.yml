@@ -59,7 +59,7 @@ jobs:
       run: |
         npm run dev &
         npx wait-on --timeout 60000 http://localhost:3002
-        xvfb-run -a npx jest src/utils/test -t '^(?!.*パフォーマンス)'
+        npx jest src/utils/test -t '^(?!.*パフォーマンス)'
       env:
         REACT_APP_SUPABASE_URL: ${{ vars.REACT_APP_SUPABASE_URL }}
         REACT_APP_SUPABASE_KEY: ${{ vars.REACT_APP_SUPABASE_KEY }}

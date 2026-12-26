@@ -11,13 +11,14 @@ const { default: puppeteer } = createRequire(__filename)('puppeteer');
  */
 const launchTestBrowser = async () => {
   return await puppeteer.launch({
-    headless: false, // Run in headful mode for visual debugging
+    headless: !!process.env.CI, // Run in headful mode for visual debugging (except on CI)
     args: [
       '--no-sandbox',
       '--disable-setuid-sandbox',
       '--enable-webgl', // Explicitly enable WebGL
       '--ignore-gpu-blacklist', // Ignore GPU blacklist (use with caution)
-      '--enable-unsafe-swiftshader', // GPU のない環境（CI）ではソフトウェアで WebGL を描画する
+      // CI には GPU がないため、ソフトウェアで WebGL を描画する
+      ...(process.env.CI ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []),
       // '--use-gl=desktop', // Try forcing desktop GL (might help on some systems)
       // '--enable-features=VaapiVideoDecoder', // Hardware acceleration hints (might vary)
     ],
