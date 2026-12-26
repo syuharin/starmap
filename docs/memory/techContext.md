@@ -46,7 +46,7 @@
 1. Windows環境
    - Windows 10/11
    - メモリ：8GB以上推奨
-   - Node.js v20.12以上
+   - Node.js v22.12以上
    - Git for Windows
    - Visual Studio Code
 
