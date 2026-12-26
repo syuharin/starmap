@@ -1,5 +1,6 @@
 import React from 'react';
 import { Canvas } from '@react-three/fiber';
+import * as THREE from 'three';
 import { Line, Html, OrbitControls } from '@react-three/drei';
 import { CompassRose } from './CompassRose';
 import { AltitudeLines } from './AltitudeLines';
@@ -7,6 +8,8 @@ import { CameraController, FovZoom, VIEW_DISTANCE } from './CameraControls';
 import { calculatePosition } from '../utils/astronomy';
 
 const INITIAL_FOV = 75;
+// 二本指の操作はFovZoomがピンチズームとして扱うため、その間は回転させない
+const TOUCHES = { ONE: THREE.TOUCH.ROTATE, TWO: null };
 
 // 星を表示するコンポーネント
 const Star = ({ position, magnitude, name }) => {
@@ -117,6 +120,7 @@ export const Constellation3D = ({ constellationData, selectedDate, showCompass, 
         enableZoom={false}     // 距離によるズームは無効化（FovZoomで視野角を変更）
         enablePan={false}      // パンを無効化
         enableRotate={true}    // 回転を有効化
+        touches={TOUCHES}
         rotateSpeed={0.4}      // 回転速度
         minDistance={VIEW_DISTANCE}  // カメラを原点付近に固定
         maxDistance={VIEW_DISTANCE}
