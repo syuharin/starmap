@@ -283,7 +283,7 @@ export const Constellation = ({ selectedDate, showCompass, showAltitude, focused
   useEffect(() => {
     const loadConstellationData = async () => {
       try {
-        const data = await fetchConstellations(selectedDate);
+        const data = await fetchConstellations();
         setConstellationData(data);
         setError(null);
       } catch (err) {
@@ -293,7 +293,7 @@ export const Constellation = ({ selectedDate, showCompass, showAltitude, focused
     };
 
     loadConstellationData();
-  }, [selectedDate]);
+  }, []);
 
   if (error) {
     return (
