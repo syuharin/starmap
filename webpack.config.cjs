@@ -27,6 +27,10 @@ module.exports = (env, argv) => { // Use function form to access mode
       clean: true, // Clean dist folder before build
     },
   module: {
+    // 開発時の値はwebpackの既定と同じ。関数を直接指定すると前回のモジュールグラフが再利用されなくなり、
+    // 途中でビルドをやり直したときに html-webpack-plugin が
+    // 「Child compilation has already started」で止まる問題を避けられる（webpack 5.114.4、html-webpack-plugin 5.6.8）
+    unsafeCache: isProduction ? false : (module) => /[\\/]node_modules[\\/]/.test(module.nameForCondition() || ''),
     rules: [
       {
         test: /\.(js|jsx)$/,
