@@ -124,6 +124,7 @@ export default function App() {
           sx={{ 
             flexGrow: 1, 
             position: 'relative',
+            isolation: 'isolate', // 星図内のラベルがダイアログなどより手前に出ないようにする
             backgroundColor: darkMode ? '#000000' : '#ffffff',
             overflow: 'hidden'
           }}
