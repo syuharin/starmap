@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 // Canvas, OrbitControls, CompassRose は StarMap コンポーネント内で直接使用されていないため削除
 import { Constellation } from './components/Constellation'; // Constellation は StarMap で使用
 import { createTheme, ThemeProvider } from '@mui/material/styles';
@@ -10,20 +10,23 @@ import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
 import Brightness4Icon from '@mui/icons-material/Brightness4';
 import Brightness7Icon from '@mui/icons-material/Brightness7';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import ExploreIcon from '@mui/icons-material/Explore';
 import HeightIcon from '@mui/icons-material/Height';
 import dayjs from 'dayjs';
 import { DateTimePicker } from './components/DateTimePicker';
 import { SearchBar } from './components/SearchBar';
+import { getActiveMeteorShower } from './utils/meteors';
 
 // スターマップコンポーネント (StarMap は App 内で使用)
-function StarMap({ showCompass, showAltitude, selectedDate, focusedObject }) {
+function StarMap({ showCompass, showAltitude, selectedDate, focusedObject, meteorShower }) {
   return (
     <Constellation 
       selectedDate={selectedDate} 
       showCompass={showCompass}
       showAltitude={showAltitude}
       focusedObject={focusedObject}
+      meteorShower={meteorShower}
     />
   );
 }
@@ -33,8 +36,11 @@ export default function App() {
   const [darkMode, setDarkMode] = useState(true);
   const [showCompass, setShowCompass] = useState(true);
   const [showAltitude, setShowAltitude] = useState(true);
+  const [showMeteors, setShowMeteors] = useState(true);
   const [selectedDate, setSelectedDate] = useState(dayjs());
   const [focusedObject, setFocusedObject] = useState(null);
+
+  const activeShower = useMemo(() => getActiveMeteorShower(selectedDate), [selectedDate]);
 
   // フォーカス解除のハンドラー
   const handleClearFocus = () => {
@@ -85,7 +91,7 @@ export default function App() {
       <Box sx={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
         <AppBar position="static" color="primary" enableColorOnDark>
           <Toolbar>
-            <Typography variant="h6" component="div" sx={{ flexGrow: 0, mr: 2 }}>
+            <Typography variant="h6" component="div" sx={{ flexGrow: 0, mr: 2, display: { xs: 'none', sm: 'block' } }}>
               星図表示アプリケーション
             </Typography>
             <SearchBar onResultSelect={handleSearchResult} />
@@ -110,6 +116,16 @@ export default function App() {
             >
               <HeightIcon />
             </IconButton>
+            {activeShower && (
+              <IconButton
+                onClick={() => setShowMeteors(!showMeteors)}
+                color="inherit"
+                sx={{ mr: 1 }}
+                title="流星群の表示/非表示"
+              >
+                <AutoAwesomeIcon />
+              </IconButton>
+            )}
             <IconButton 
               onClick={() => setDarkMode(!darkMode)} 
               color="inherit"
@@ -136,6 +152,7 @@ export default function App() {
             showAltitude={showAltitude}
             selectedDate={selectedDate}
             focusedObject={focusedObject}
+            meteorShower={showMeteors ? activeShower : null}
           />
         </Box>
       </Box>
