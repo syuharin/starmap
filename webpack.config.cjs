@@ -51,6 +51,7 @@ module.exports = (env, argv) => { // Use function form to access mode
     new HtmlWebpackPlugin({
       template: './src/app/public/index.html', // Changed template path
       filename: 'index.html',
+      favicon: './src/app/public/favicon.svg',
       chunks: ['app'] // Changed chunk name
     }),
     // Removed mobile HtmlWebpackPlugin
