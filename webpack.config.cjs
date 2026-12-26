@@ -1,6 +1,18 @@
+const fs = require('fs');
 const path = require('path');
 const webpack = require('webpack');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
+
+const envFile = path.resolve(__dirname, '.env');
+if (fs.existsSync(envFile)) {
+  process.loadEnvFile(envFile);
+}
+
+for (const name of ['REACT_APP_SUPABASE_URL', 'REACT_APP_SUPABASE_KEY']) {
+  if (!process.env[name]) {
+    throw new Error(`環境変数 ${name} が設定されていません。.env またはデプロイ先の環境変数に設定してください。`);
+  }
+}
 
 module.exports = (env, argv) => { // Use function form to access mode
   const isProduction = argv.mode === 'production';
@@ -44,7 +56,8 @@ module.exports = (env, argv) => { // Use function form to access mode
     // Removed mobile HtmlWebpackPlugin
     new webpack.DefinePlugin({
       'process.env.NODE_ENV': JSON.stringify(argv.mode), // Define NODE_ENV based on mode
-      'process.env.REACT_APP_API_URL': JSON.stringify(process.env.REACT_APP_API_URL || (isProduction ? 'MISSING_API_URL_IN_BUILD' : 'http://localhost:8000')) // Provide default for dev
+      'process.env.REACT_APP_SUPABASE_URL': JSON.stringify(process.env.REACT_APP_SUPABASE_URL),
+      'process.env.REACT_APP_SUPABASE_KEY': JSON.stringify(process.env.REACT_APP_SUPABASE_KEY)
     })
   ],
   devtool: isProduction ? 'source-map' : 'eval-source-map', // Add source maps
