@@ -1,6 +1,7 @@
 import React from 'react'; // Reactインポートを復元
 import { Html, Line } from '@react-three/drei';
 import * as THREE from 'three';
+import { MovingLine } from './MovingLine';
 import { calculatePosition } from '../utils/astronomy';
 
 // 検索された星のラベルを、星の位置からどれだけ上に離すか（px）
@@ -35,7 +36,8 @@ const getDirectionLabel = (azimuth) => {
 };
 
 // 方位表示コンポーネント
-export const CompassRose = ({ radius = 110, visible = true, focusedObject = null, selectedDate = null, focusLabelRef }) => {
+// 時間の早送り中に毎フレーム作り直さないよう、memo で囲む
+export const CompassRose = React.memo(function CompassRose({ radius = 110, visible = true, focusedObject = null, selectedDate = null, focusLabelRef }) {
   if (!visible) return null;
 
   // 主要方位のデータ
@@ -153,7 +155,7 @@ export const CompassRose = ({ radius = 110, visible = true, focusedObject = null
       {objectDirection && (
         <group>
           {/* 原点から星座の実際の3D位置へ向かう矢印 */}
-          <Line
+          <MovingLine
             points={[
               new THREE.Vector3(0, 0, 0),
               new THREE.Vector3(
@@ -169,7 +171,7 @@ export const CompassRose = ({ radius = 110, visible = true, focusedObject = null
           />
           
           {/* 矢印の先端（3D空間で適切に表示） */}
-          <Line
+          <MovingLine
             points={[
               new THREE.Vector3(
                 objectDirection.x * 0.85,
@@ -224,7 +226,7 @@ export const CompassRose = ({ radius = 110, visible = true, focusedObject = null
           </Html>
           
           {/* 高度を示す補助線（垂直方向の投影） */}
-          <Line
+          <MovingLine
             points={[
               new THREE.Vector3(
                 objectDirection.x * 0.9,
@@ -247,4 +249,4 @@ export const CompassRose = ({ radius = 110, visible = true, focusedObject = null
       )}
     </group>
   );
-};
+});

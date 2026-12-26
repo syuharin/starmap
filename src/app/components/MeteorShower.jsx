@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html, Line } from '@react-three/drei';
 import * as THREE from 'three';
+import { MovingLine } from './MovingLine';
 import { calculatePosition, moveDownOnSky } from '../utils/astronomy';
 import { createMeteor, moveOnSky } from '../utils/meteors';
 
@@ -53,8 +54,9 @@ const Meteors = ({ radiant, activity }) => {
       positions.push(0, 0, 0);
       colors.push(0, 0, 0);
     }
-    line.current.geometry.setPositions(positions);
-    line.current.geometry.setColors(colors);
+    const { instanceStart, instanceColorStart } = line.current.geometry.attributes;
+    instanceStart.data.set(positions).needsUpdate = true;
+    instanceColorStart.data.set(colors).needsUpdate = true;
   });
 
   return (
@@ -84,7 +86,7 @@ export const MeteorShower = ({ shower, selectedDate, labelRef }) => {
 
   return (
     <>
-      <Line segments points={rays} color={COLOR} lineWidth={1.5} />
+      <MovingLine segments points={rays} color={COLOR} lineWidth={1.5} />
       <Meteors radiant={radiant} activity={shower.activity} />
       <Html
         position={getMeteorShowerLabelPosition(shower, selectedDate)}

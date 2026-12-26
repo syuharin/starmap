@@ -214,6 +214,44 @@ describe('StarMap Component Tests', () => {
     }
   }, 30000);
 
+  test('時間を早送りすると月が動き、止めると動かなくなる', async () => {
+    try {
+      await page.waitForSelector('[data-testid="constellation-container"]', { timeout: 30000 });
+      const getState = () => page.evaluate(() => {
+        const labels = [...document.querySelectorAll('[data-testid="constellation-container"] div')];
+        const moon = labels.find(element => !element.children.length && element.textContent.trim() === '月');
+        return {
+          time: document.querySelector('[data-testid="current-time"]').innerText,
+          moon: moon.closest('[style*="translate3d"]').style.transform,
+        };
+      });
+
+      const before = await getState();
+      await page.click('[title="時間を早送りする"]');
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      await page.click('[title="時間を止める"]');
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const after = await getState();
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const stopped = await getState();
+      const screenshotPath = await takeScreenshot(page, 'playback-test');
+
+      const minutes = (new Date(after.time) - new Date(before.time)) / 60000;
+      const testResult = {
+        name: '時間の早送りテスト',
+        passed: minutes >= 10 && after.moon !== before.moon &&
+                stopped.time === after.time && stopped.moon === after.moon,
+        details: { before, after, stopped, screenshotPath },
+      };
+
+      testResults.push(testResult);
+      expect(testResult.passed).toBe(true);
+    } catch (error) {
+      console.error('時間の早送りテストに失敗:', error);
+      throw error;
+    }
+  }, 30000);
+
   test('検索機能が正しく動作する', async () => {
     try {
       await page.waitForSelector('[data-testid="constellation-container"]', { timeout: 30000 });

@@ -2,7 +2,8 @@ import React from 'react'; // Reactインポートを復元
 import { Line, Html } from '@react-three/drei';
 import * as THREE from 'three';
 
-export const AltitudeLines = ({ visible = true }) => {
+// 時間の早送り中に毎フレーム作り直さないよう、memo で囲む
+export const AltitudeLines = React.memo(function AltitudeLines({ visible = true }) {
   // 高度線を10度間隔で生成（-30度から80度まで）
   const altitudes = Array.from({ length: 12 }, (_, i) => -30 + i * 10);
   
@@ -62,4 +63,4 @@ export const AltitudeLines = ({ visible = true }) => {
       ))}
     </group>
   );
-};
+});
