@@ -3,6 +3,9 @@ import { Html, Line } from '@react-three/drei';
 import * as THREE from 'three';
 import { calculatePosition } from '../utils/astronomy';
 
+// 検索された星のラベルを、星の位置からどれだけ上に離すか（px）
+export const FOCUS_LABEL_GAP = 8;
+
 // 方位点の生成関数
 const createDirectionPoint = (angle, radius) => {
   const phi = THREE.MathUtils.degToRad(angle);
@@ -32,7 +35,7 @@ const getDirectionLabel = (azimuth) => {
 };
 
 // 方位表示コンポーネント
-export const CompassRose = ({ radius = 110, visible = true, focusedObject = null, selectedDate = null }) => {
+export const CompassRose = ({ radius = 110, visible = true, focusedObject = null, selectedDate = null, focusLabelRef }) => {
   if (!visible) return null;
 
   // 主要方位のデータ
@@ -63,7 +66,7 @@ export const CompassRose = ({ radius = 110, visible = true, focusedObject = null
     if (focusedObject.type === 'star') {
       targetRA = focusedObject.right_ascension;
       targetDec = focusedObject.declination;
-      objectName = focusedObject.name;
+      objectName = focusedObject.name_jp || focusedObject.name;
     } else if (focusedObject.type === 'constellation') {
       targetRA = parseFloat(focusedObject.right_ascension_center);
       targetDec = parseFloat(focusedObject.declination_center);
@@ -199,7 +202,11 @@ export const CompassRose = ({ radius = 110, visible = true, focusedObject = null
             ]}
             style={{ pointerEvents: 'none' }}
           >
-            <div style={{
+            <div ref={focusLabelRef} style={{
+              // 星名は星の右下に出るため、星の場合は重ならないよう上に置く
+              transform: focusedObject.type === 'star'
+                ? `translate(-50%, calc(-100% - ${FOCUS_LABEL_GAP}px))`
+                : 'none',
               color: '#ffcc00',
               fontSize: '14px',
               fontWeight: 'bold',
@@ -209,7 +216,7 @@ export const CompassRose = ({ radius = 110, visible = true, focusedObject = null
               borderRadius: '4px',
               whiteSpace: 'nowrap'
             }}>
-              {objectName} {getDirectionLabel(objectAzimuth)} 
+              {objectName} {getDirectionLabel(objectAzimuth)}{' '}
               {objectAltitude >= 0 
                 ? `高度 ${Math.round(objectAltitude)}°` 
                 : '地平線下'}

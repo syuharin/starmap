@@ -52,6 +52,7 @@ const ConstellationLine = ({ start, end }) => {
 // 3Dモードの星座表示コンポーネント
 export const Constellation3D = ({ constellationData, selectedDate, showCompass, showAltitude, focusedObject }) => {
   const labelElements = useRef(new Map()); // 星の名前 → ラベルのDOM要素
+  const focusLabelRef = useRef(null);
 
   return (
     <Canvas
@@ -116,11 +117,13 @@ export const Constellation3D = ({ constellationData, selectedDate, showCompass, 
         selectedDate={selectedDate}
         focusedObject={focusedObject}
         labelElements={labelElements}
+        focusLabelRef={focusLabelRef}
       />
       <CompassRose 
         visible={showCompass} 
         focusedObject={focusedObject} 
         selectedDate={selectedDate} 
+        focusLabelRef={focusLabelRef}
       />
       <AltitudeLines visible={showAltitude} />
       <FovZoom />
