@@ -28,7 +28,7 @@ jobs:
     - name: ESLintによる静的解析
       run: npm run lint
 
-    # src/utils/test はサーバーとブラウザが必要なため対象外
+    # src/utils/test はサーバーとブラウザが必要なため、visual で実行する
     - name: フロントエンドのテスト実行
       run: npx jest src/app
 
@@ -37,3 +37,29 @@ jobs:
       env:
         REACT_APP_SUPABASE_URL: https://example.supabase.co
         REACT_APP_SUPABASE_KEY: example
+
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Node.jsのセットアップ
+      uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        cache: 'npm'
+
+    - name: 依存パッケージのインストール
+      run: npm ci
+
+    # 読み込み時間を測るテストは、CI では結果が安定しないため対象外
+    - name: 画面テストの実行
+      run: |
+        npm run dev &
+        npx wait-on --timeout 60000 http://localhost:3002
+        npx jest src/utils/test -t '^(?!.*パフォーマンス)'
+      env:
+        REACT_APP_SUPABASE_URL: ${{ vars.REACT_APP_SUPABASE_URL }}
+        REACT_APP_SUPABASE_KEY: ${{ vars.REACT_APP_SUPABASE_KEY }}
