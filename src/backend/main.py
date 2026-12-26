@@ -1,16 +1,13 @@
 import logging
 import os
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from datetime import datetime
 from typing import Optional
 from sqlalchemy import or_
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, selectinload
-
-from skyfield.api import load, wgs84
 
 from database import get_db
 from models import Constellation, Star
@@ -46,10 +43,6 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["*"],
 )
-
-# Skyfieldのエフェメリスデータをロード
-ts = load.timescale()
-eph = load("de421.bsp")
 
 
 @app.exception_handler(SQLAlchemyError)
@@ -135,56 +128,6 @@ async def search_celestial_objects(
 @app.get("/")
 async def read_root():
     return {"message": "星図表示アプリケーション API"}
-
-
-@app.get("/stars")
-async def get_stars(
-    latitude: float,
-    longitude: float,
-    altitude: Optional[float] = 0,
-    datetime_str: Optional[str] = None,
-):
-    try:
-        # 日時の処理
-        if datetime_str:
-            dt = datetime.fromisoformat(datetime_str)
-        else:
-            dt = datetime.now()
-
-        t = ts.from_datetime(dt)
-
-        # 観測地点の設定
-        location = wgs84.latlon(latitude, longitude, altitude)
-
-        # 基本的な天体を取得
-        sun = eph["sun"]
-        earth = eph["earth"]
-
-        # 観測地点からの位置を計算
-        observer = earth + location
-
-        # 太陽の位置を計算
-        sun_position = observer.at(t).observe(sun)
-        alt, az, _ = sun_position.apparent().altaz()
-
-        # ここで星のデータを計算して返す
-        # 実際のアプリケーションでは、より詳細な星のカタログを使用する
-
-        return {
-            "observer": {
-                "latitude": latitude,
-                "longitude": longitude,
-                "altitude": altitude,
-                "datetime": dt.isoformat(),
-            },
-            "sun_position": {
-                "altitude": float(alt.degrees),
-                "azimuth": float(az.degrees),
-            },
-        }
-
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.get("/constellations")

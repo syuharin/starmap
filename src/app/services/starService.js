@@ -35,21 +35,6 @@ const fetchWithRetry = async (url, options, retries = 3, delay = 1000) => {
 };
 // --- ヘルパー関数ここまで ---
 
-export const fetchStars = async (latitude, longitude, altitude = 0, datetime = null) => {
-    const params = new URLSearchParams({
-        latitude: latitude.toString(),
-        longitude: longitude.toString(),
-        altitude: altitude.toString(),
-        ...(datetime && { datetime_str: datetime.toISOString() })
-    });
-
-    const response = await fetchWithRetry(`${API_BASE_URL}/stars?${params}`);
-    if (!response.ok) {
-        throw new Error(`星のデータの取得に失敗しました (Status: ${response.status})`);
-    }
-    return await response.json();
-};
-
 export const searchCelestialObjects = async (query, type = 'all') => {
   try {
     const url = `${API_BASE_URL}/search?query=${encodeURIComponent(query)}&type=${type}`;

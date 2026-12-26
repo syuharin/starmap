@@ -22,22 +22,6 @@ const fetchAPI = async (endpoint, params = {}) => {
   }
 };
 
-export const fetchStars = async (latitude, longitude, altitude = 0, datetime = null) => {
-  const params = {
-    latitude: latitude.toString(),
-    longitude: longitude.toString(),
-    altitude: altitude.toString(),
-    ...(datetime && { datetime_str: datetime.toISOString() })
-  };
-
-  try {
-    return await fetchAPI('/stars', params);
-  } catch (error) {
-    console.error('星のデータの取得に失敗しました:', error);
-    throw new Error('星のデータの取得に失敗しました');
-  }
-};
-
 export const searchCelestialObjects = async (query, type = 'all') => {
   try {
     return await fetchAPI('/search', {

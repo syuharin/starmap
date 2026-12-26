@@ -49,7 +49,6 @@ GPSや手動入力による位置情報、カレンダーによる日時指定�
 - Python
 - FastAPI
 - PostgreSQL (ローカル開発), Neon (本番)
-- Skyfield（天体計算）
 
 ## セットアップ手順
 
