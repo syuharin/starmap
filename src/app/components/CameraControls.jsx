@@ -9,20 +9,53 @@ export const VIEW_DISTANCE = 0.1;
 const MIN_FOV = 20;
 const MAX_FOV = 90;
 
-// ホイール操作で視野角を変更するコンポーネント
+const getTouchDistance = ([a, b]) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+
+// ホイール・ピンチ操作で視野角を変更するコンポーネント
 export const FovZoom = () => {
   const { camera, gl } = useThree();
 
   useEffect(() => {
+    const setFov = (fov) => {
+      camera.fov = THREE.MathUtils.clamp(fov, MIN_FOV, MAX_FOV);
+      camera.updateProjectionMatrix();
+    };
+
     const handleWheel = (event) => {
       event.preventDefault();
-      camera.fov = THREE.MathUtils.clamp(camera.fov + event.deltaY * 0.05, MIN_FOV, MAX_FOV);
-      camera.updateProjectionMatrix();
+      setFov(camera.fov + event.deltaY * 0.05);
+    };
+
+    let pinchDistance = null;
+
+    // 指の本数が変わるたびに、ピンチの基準となる指の間隔を取り直す
+    const handleTouchChange = ({ targetTouches }) => {
+      pinchDistance = targetTouches.length === 2 ? getTouchDistance(targetTouches) : null;
+    };
+
+    const handleTouchMove = ({ targetTouches }) => {
+      if (!pinchDistance) return;
+      const distance = getTouchDistance(targetTouches);
+      if (!distance) return;
+      // 画面上の星の間隔が指の間隔と同じ比率で変わるようにする
+      const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
+      setFov(2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(halfFov) * pinchDistance / distance)));
+      pinchDistance = distance;
     };
 
     const element = gl.domElement;
     element.addEventListener('wheel', handleWheel, { passive: false });
-    return () => element.removeEventListener('wheel', handleWheel);
+    element.addEventListener('touchstart', handleTouchChange, { passive: true });
+    element.addEventListener('touchmove', handleTouchMove, { passive: true });
+    element.addEventListener('touchend', handleTouchChange);
+    element.addEventListener('touchcancel', handleTouchChange);
+    return () => {
+      element.removeEventListener('wheel', handleWheel);
+      element.removeEventListener('touchstart', handleTouchChange);
+      element.removeEventListener('touchmove', handleTouchMove);
+      element.removeEventListener('touchend', handleTouchChange);
+      element.removeEventListener('touchcancel', handleTouchChange);
+    };
   }, [camera, gl]);
 
   return null;
