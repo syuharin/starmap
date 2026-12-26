@@ -1,7 +1,9 @@
 /**
  * Puppeteerを使用したヘッドレステストユーティリティ
  */
-const puppeteer = require('puppeteer');
+// puppeteer は ES モジュール専用で Jest の require では読み込めないため、Node.js 本来の require を使う
+const { createRequire } = process.getBuiltinModule('module');
+const { default: puppeteer } = createRequire(__filename)('puppeteer');
 
 /**
  * テスト用ブラウザを起動
