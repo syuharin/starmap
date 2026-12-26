@@ -131,14 +131,30 @@ export const calculateMoonPosition = (selectedDate, radius = 100) => {
   );
 };
 
-// 太陽の方位角・高度を計算し、3D座標に変換する（係数は同書の第25章。視差は小さいため省略）
+// 天球上の位置を、地平線に向かって distance だけ下にずらす
+export const moveDownOnSky = (position, distance) => {
+  const direction = position.clone().normalize();
+  const down = new THREE.Vector3(0, -1, 0).addScaledVector(direction, direction.y).normalize();
+  return position.clone().addScaledVector(down, distance);
+};
+
+// 太陽の黄経（観測日の春分点が基準、度）。係数は同書の第25章
+const getSolarLongitudeOfDate = (t) => {
+  const anomaly = THREE.MathUtils.degToRad(357.52911 + 35999.05029 * t); // 太陽の平均近点角
+  return 280.46646 + 36000.76983 * t +
+    (1.914602 - 0.004817 * t) * Math.sin(anomaly) + 0.019993 * Math.sin(2 * anomaly);
+};
+
+// 太陽の黄経（J2000.0、0〜360度）。流星群の時期の計算に使う
+export const getSolarLongitude = (date) => {
+  const t = getJulianCenturies(date);
+  return THREE.MathUtils.euclideanModulo(getSolarLongitudeOfDate(t) - 1.39697 * t, 360); // 歳差を差し引く
+};
+
+// 太陽の方位角・高度を計算し、3D座標に変換する（視差は小さいため省略）
 export const calculateSunPosition = (selectedDate, radius = 100) => {
   const t = getJulianCenturies(selectedDate);
-  const anomaly = THREE.MathUtils.degToRad(357.52911 + 35999.05029 * t); // 太陽の平均近点角
-  const longitude = THREE.MathUtils.degToRad(
-    280.46646 + 36000.76983 * t +
-    (1.914602 - 0.004817 * t) * Math.sin(anomaly) + 0.019993 * Math.sin(2 * anomaly)
-  );
+  const longitude = THREE.MathUtils.degToRad(getSolarLongitudeOfDate(t));
   const obliquity = THREE.MathUtils.degToRad(23.4392911 - 0.0130042 * t);
 
   return toHorizontalPosition(

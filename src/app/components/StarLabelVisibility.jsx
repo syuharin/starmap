@@ -2,18 +2,22 @@ import { useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { FOCUS_LABEL_GAP } from './CompassRose';
+import { getMeteorShowerLabelPosition } from './MeteorShower';
 import { getMoonLabelPosition } from './Moon';
 import { calculatePosition } from '../utils/astronomy';
 import { findVisibleLabels } from '../utils/labels';
 
 const projected = new THREE.Vector3();
 
-// 重なる星名のうち、選択中の星、月、明るい星の順に名前を優先して表示するコンポーネント
+// 重なる星名のうち、選択中の星、月、流星群、明るい星の順に名前を優先して表示するコンポーネント
 // 検索された天体のラベル（focusLabelRef）は常に表示し、それに重なる星名を隠す
-export const StarLabelVisibility = ({ constellations, selectedDate, focusedObject, labelElements, focusLabelRef }) => {
+export const StarLabelVisibility = ({ constellations, selectedDate, focusedObject, meteorShower, labelElements, focusLabelRef }) => {
   const stars = useMemo(() => {
     const isFocused = (star) => focusedObject?.type === 'star' && focusedObject.name === star.name;
     const moon = { name: '月', magnitude: -12.7, position: getMoonLabelPosition(selectedDate) };
+    const showers = meteorShower
+      ? [{ name: meteorShower.name, magnitude: -10, position: getMeteorShowerLabelPosition(meteorShower, selectedDate) }]
+      : [];
     return constellations
       .flatMap(constellation => constellation.stars)
       .map(star => ({
@@ -21,9 +25,9 @@ export const StarLabelVisibility = ({ constellations, selectedDate, focusedObjec
         magnitude: star.magnitude,
         position: calculatePosition(star.right_ascension, star.declination, selectedDate).position
       }))
-      .concat(moon)
+      .concat(moon, showers)
       .sort((a, b) => isFocused(b) - isFocused(a) || a.magnitude - b.magnitude);
-  }, [constellations, selectedDate, focusedObject]);
+  }, [constellations, selectedDate, focusedObject, meteorShower]);
 
   const focusPosition = useMemo(() => {
     if (!focusedObject) return null;

@@ -5,6 +5,7 @@ import { Line, Html, OrbitControls } from '@react-three/drei';
 import { CompassRose } from './CompassRose';
 import { AltitudeLines } from './AltitudeLines';
 import { CameraController, FovZoom, VIEW_DISTANCE } from './CameraControls';
+import { MeteorShower } from './MeteorShower';
 import { Moon } from './Moon';
 import { StarLabelVisibility } from './StarLabelVisibility';
 import { calculatePosition } from '../utils/astronomy';
@@ -51,8 +52,8 @@ const ConstellationLine = ({ start, end }) => {
 };
 
 // 3Dモードの星座表示コンポーネント
-export const Constellation3D = ({ constellationData, selectedDate, showCompass, showAltitude, focusedObject }) => {
-  const labelElements = useRef(new Map()); // 星や月の名前 → ラベルのDOM要素
+export const Constellation3D = ({ constellationData, selectedDate, showCompass, showAltitude, focusedObject, meteorShower }) => {
+  const labelElements = useRef(new Map()); // 星・月・流星群の名前 → ラベルのDOM要素
   const focusLabelRef = useRef(null);
 
   return (
@@ -116,11 +117,20 @@ export const Constellation3D = ({ constellationData, selectedDate, showCompass, 
         selectedDate={selectedDate}
         labelRef={(element) => { labelElements.current.set('月', element); }}
       />
+      {meteorShower && (
+        <MeteorShower
+          key={meteorShower.name}
+          shower={meteorShower}
+          selectedDate={selectedDate}
+          labelRef={(element) => { labelElements.current.set(meteorShower.name, element); }}
+        />
+      )}
       <CameraController focusedObject={focusedObject} selectedDate={selectedDate} /> 
       <StarLabelVisibility
         constellations={constellationData.constellations}
         selectedDate={selectedDate}
         focusedObject={focusedObject}
+        meteorShower={meteorShower}
         labelElements={labelElements}
         focusLabelRef={focusLabelRef}
       />
