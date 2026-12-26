@@ -10,13 +10,13 @@ export const Constellation = ({ selectedDate, showCompass, showAltitude, focused
   const [error, setError] = useState(null);
   const [use2D, setUse2D] = useState(false);
 
-  // WebGLサポートチェック
+  // WebGL2サポートチェック（three.js は WebGL 1 に対応していない）
   useEffect(() => {
     const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+    const gl = canvas.getContext('webgl2');
     if (!gl) {
       setUse2D(true);
-      console.log('WebGLがサポートされていないため、2Dモードで表示します。');
+      console.log('WebGL2がサポートされていないため、2Dモードで表示します。');
     }
   }, []);
 
