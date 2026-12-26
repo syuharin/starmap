@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 
+const getJulianDate = (date) => 2440587.5 + date.valueOf() / 86400000; // ユリウス日
+const getJulianCenturies = (date) => (getJulianDate(date) - 2451545.0) / 36525.0; // 2000年1月1日12時からのユリウス世紀
+
 // 歳差（地球の自転軸の向きの変化）を反映し、2000年元期（J2000.0）の赤経・赤緯を観測日の値に変換する
 // t は2000年1月1日12時からのユリウス世紀。係数は IAU 1976 の歳差式（単位は秒角）
 const applyPrecession = (rightAscension, declination, t) => {
@@ -19,16 +22,16 @@ const applyPrecession = (rightAscension, declination, t) => {
   };
 };
 
-// 赤経・赤緯（J2000.0）から方位角・高度を計算し、3D座標に変換する
-export const calculatePosition = (rightAscension, declination, selectedDate, radius = 100) => {
+// 観測日の赤経・赤緯から方位角・高度を計算し、3D座標に変換する
+// parallax は地平視差（度）。月のように近い天体は、地表から見ると地心から見るより低く見える
+const toHorizontalPosition = (rightAscension, declination, selectedDate, radius, parallax = 0) => {
   // 観測地点の設定（東京）
   const lat = 35.6762;
   const lng = 139.6503;
   
   // LST（地方恒星時）の計算
-  const utc = selectedDate.valueOf(); // UTCミリ秒を取得
-  const jd = 2440587.5 + utc / 86400000; // ユリウス日
-  const t = (jd - 2451545.0) / 36525.0;
+  const jd = getJulianDate(selectedDate);
+  const t = getJulianCenturies(selectedDate);
   // グリニッジ平均恒星時 (GMST) を度で計算
   const gmst = (280.46061837 + 360.98564736629 * (jd - 2451545.0) +
               0.000387933 * t * t - t * t * t / 38710000.0) % 360;
@@ -36,27 +39,31 @@ export const calculatePosition = (rightAscension, declination, selectedDate, rad
   const lst = (gmst + lng) % 360; // lng は度単位
 
   // 時角の計算
-  const current = applyPrecession(rightAscension, declination, t);
-  const ha = lst - current.rightAscension;
+  const ha = lst - rightAscension;
   
   // 方位角・高度の計算
-  const decRad = THREE.MathUtils.degToRad(current.declination);
+  const decRad = THREE.MathUtils.degToRad(declination);
   const latitudeRad = THREE.MathUtils.degToRad(lat);
   const hourAngleRad = THREE.MathUtils.degToRad(ha);
   
   // 高度の計算
   const sinAlt = Math.sin(decRad) * Math.sin(latitudeRad) +
                 Math.cos(decRad) * Math.cos(latitudeRad) * Math.cos(hourAngleRad);
-  const altitude = Math.asin(sinAlt);
+  const geocentricAltitude = Math.asin(sinAlt);
   
   // 方位角の計算
-  const cosA = (Math.sin(decRad) - Math.sin(altitude) * Math.sin(latitudeRad)) /
-              (Math.cos(altitude) * Math.cos(latitudeRad));
+  const cosA = (Math.sin(decRad) - Math.sin(geocentricAltitude) * Math.sin(latitudeRad)) /
+              (Math.cos(geocentricAltitude) * Math.cos(latitudeRad));
   // Clamp cosA to prevent Math.acos returning NaN
   const clampedCosA = Math.max(-1, Math.min(1, cosA));
   const azimuth = Math.sin(hourAngleRad) > 0 ? 
                  2 * Math.PI - Math.acos(clampedCosA) : Math.acos(clampedCosA);
   
+  const altitude = Math.atan2(
+    sinAlt - Math.sin(THREE.MathUtils.degToRad(parallax)),
+    Math.cos(geocentricAltitude)
+  );
+
   // 方位角・高度から3D座標に変換（北が-Z、東が+X）
   const position = new THREE.Vector3(
     radius * Math.sin(azimuth) * Math.cos(altitude),
@@ -74,4 +81,70 @@ export const calculatePosition = (rightAscension, declination, selectedDate, rad
       azimuth: THREE.MathUtils.radToDeg(azimuth)
     }
   };
+};
+
+// 赤経・赤緯（J2000.0）から方位角・高度を計算し、3D座標に変換する
+export const calculatePosition = (rightAscension, declination, selectedDate, radius = 100) => {
+  const current = applyPrecession(rightAscension, declination, getJulianCenturies(selectedDate));
+  return toHorizontalPosition(current.rightAscension, current.declination, selectedDate, radius);
+};
+
+// 月の方位角・高度を計算し、3D座標に変換する
+// 係数は Jean Meeus "Astronomical Algorithms" 第47章の主要な項（単位は度、距離は km）
+export const calculateMoonPosition = (selectedDate, radius = 100) => {
+  const t = getJulianCenturies(selectedDate);
+  const sin = (degrees) => Math.sin(THREE.MathUtils.degToRad(degrees));
+  const cos = (degrees) => Math.cos(THREE.MathUtils.degToRad(degrees));
+
+  const l = 218.3164477 + 481267.88123421 * t - 0.0015786 * t * t; // 月の平均黄経
+  const d = 297.8501921 + 445267.1114034 * t - 0.0018819 * t * t;  // 月と太陽の平均離角
+  const m = 357.5291092 + 35999.0502909 * t - 0.0001536 * t * t;   // 太陽の平均近点角
+  const n = 134.9633964 + 477198.8675055 * t + 0.0087414 * t * t;  // 月の平均近点角
+  const f = 93.2720950 + 483202.0175233 * t - 0.0036539 * t * t;   // 月の昇交点からの平均角距離
+
+  const longitude = l +
+    6.288774 * sin(n) + 1.274027 * sin(2 * d - n) + 0.658314 * sin(2 * d) + 0.213618 * sin(2 * n) -
+    0.185116 * sin(m) - 0.114332 * sin(2 * f) + 0.058793 * sin(2 * d - 2 * n) + 0.057066 * sin(2 * d - m - n) +
+    0.053322 * sin(2 * d + n) + 0.045758 * sin(2 * d - m) - 0.040923 * sin(m - n) - 0.034720 * sin(d) -
+    0.030383 * sin(m + n) + 0.015327 * sin(2 * d - 2 * f);
+  const latitude =
+    5.128122 * sin(f) + 0.280602 * sin(n + f) + 0.277693 * sin(n - f) + 0.173237 * sin(2 * d - f) +
+    0.055413 * sin(2 * d - n + f) + 0.046271 * sin(2 * d - n - f) + 0.032573 * sin(2 * d + f) + 0.017198 * sin(2 * n + f);
+  const distance = 385000.56 -
+    20905.355 * cos(n) - 3699.111 * cos(2 * d - n) - 2955.968 * cos(2 * d) - 569.925 * cos(2 * n);
+
+  // 黄道座標から赤道座標に変換
+  const obliquity = 23.4392911 - 0.0130042 * t;
+  const rightAscension = Math.atan2(
+    sin(longitude) * cos(latitude) * cos(obliquity) - sin(latitude) * sin(obliquity),
+    cos(longitude) * cos(latitude)
+  );
+  const declination = Math.asin(sin(latitude) * cos(obliquity) + cos(latitude) * sin(obliquity) * sin(longitude));
+  const parallax = Math.asin(6378.14 / distance); // 6378.14 は地球の赤道半径（km）
+
+  return toHorizontalPosition(
+    THREE.MathUtils.radToDeg(rightAscension),
+    THREE.MathUtils.radToDeg(declination),
+    selectedDate,
+    radius,
+    THREE.MathUtils.radToDeg(parallax)
+  );
+};
+
+// 太陽の方位角・高度を計算し、3D座標に変換する（係数は同書の第25章。視差は小さいため省略）
+export const calculateSunPosition = (selectedDate, radius = 100) => {
+  const t = getJulianCenturies(selectedDate);
+  const anomaly = THREE.MathUtils.degToRad(357.52911 + 35999.05029 * t); // 太陽の平均近点角
+  const longitude = THREE.MathUtils.degToRad(
+    280.46646 + 36000.76983 * t +
+    (1.914602 - 0.004817 * t) * Math.sin(anomaly) + 0.019993 * Math.sin(2 * anomaly)
+  );
+  const obliquity = THREE.MathUtils.degToRad(23.4392911 - 0.0130042 * t);
+
+  return toHorizontalPosition(
+    THREE.MathUtils.radToDeg(Math.atan2(Math.sin(longitude) * Math.cos(obliquity), Math.cos(longitude))),
+    THREE.MathUtils.radToDeg(Math.asin(Math.sin(longitude) * Math.sin(obliquity))),
+    selectedDate,
+    radius
+  );
 };

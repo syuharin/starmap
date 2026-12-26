@@ -5,6 +5,7 @@ import { Line, Html, OrbitControls } from '@react-three/drei';
 import { CompassRose } from './CompassRose';
 import { AltitudeLines } from './AltitudeLines';
 import { CameraController, FovZoom, VIEW_DISTANCE } from './CameraControls';
+import { Moon } from './Moon';
 import { StarLabelVisibility } from './StarLabelVisibility';
 import { calculatePosition } from '../utils/astronomy';
 
@@ -51,7 +52,7 @@ const ConstellationLine = ({ start, end }) => {
 
 // 3Dモードの星座表示コンポーネント
 export const Constellation3D = ({ constellationData, selectedDate, showCompass, showAltitude, focusedObject }) => {
-  const labelElements = useRef(new Map()); // 星の名前 → ラベルのDOM要素
+  const labelElements = useRef(new Map()); // 星や月の名前 → ラベルのDOM要素
   const focusLabelRef = useRef(null);
 
   return (
@@ -111,6 +112,10 @@ export const Constellation3D = ({ constellationData, selectedDate, showCompass, 
           })
         )}
       </group>
+      <Moon
+        selectedDate={selectedDate}
+        labelRef={(element) => { labelElements.current.set('月', element); }}
+      />
       <CameraController focusedObject={focusedObject} selectedDate={selectedDate} /> 
       <StarLabelVisibility
         constellations={constellationData.constellations}

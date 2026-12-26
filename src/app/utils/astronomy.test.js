@@ -1,4 +1,4 @@
-import { calculatePosition } from './astronomy';
+import { calculateMoonPosition, calculatePosition, calculateSunPosition } from './astronomy';
 
 // 期待値は Skyfield で計算した東京（北緯35.6762度、東経139.6503度）での方位角・高度。
 // 赤経・赤緯は J2000.0 の値。歳差と章動を含み、大気差・光行差・固有運動は含まない。
@@ -39,5 +39,47 @@ describe('calculatePosition', () => {
     expect(position.x).toBeCloseTo(55.38, 0);
     expect(position.y).toBeCloseTo(93.35, 0);
     expect(position.z).toBeCloseTo(-17.83, 0);
+  });
+});
+
+describe('calculateMoonPosition', () => {
+  // 期待値は Skyfield（NASA の天体暦 DE440s）で計算した東京での月の高度・方位角。大気差は含まない。
+  test.each([
+    ['2026-12-26T12:00:00Z', 20.064, 81.166],
+    ['2026-12-26T18:00:00Z', 69.851, 206.98],
+    ['2026-06-30T12:00:00Z', 12.477, 137.088],
+    ['1926-07-01T12:00:00Z', -28.104, 77.654],
+    ['2126-01-01T12:00:00Z', 29.933, 251.676],
+  ])('%s の月の高度・方位角が Skyfield と一致する', (date, altitude, azimuth) => {
+    const { debug } = calculateMoonPosition(new Date(date));
+
+    expect(Math.abs(debug.altitude - altitude)).toBeLessThan(0.1);
+    expect(Math.abs(debug.azimuth - azimuth)).toBeLessThan(0.2);
+  });
+});
+
+describe('calculateSunPosition', () => {
+  // 期待値は月と同じ方法で計算した東京での太陽の高度・方位角
+  test.each([
+    ['2026-12-26T03:00:00Z', 30.797, 184.876],
+    ['2026-06-30T06:00:00Z', 46.216, 267.179],
+    ['2126-01-01T00:00:00Z', 19.591, 140.047],
+  ])('%s の太陽の高度・方位角が Skyfield と一致する', (date, altitude, azimuth) => {
+    const { debug } = calculateSunPosition(new Date(date));
+
+    expect(Math.abs(debug.altitude - altitude)).toBeLessThan(0.05);
+    expect(Math.abs(debug.azimuth - azimuth)).toBeLessThan(0.05);
+  });
+
+  test('月と太陽の方向から求めた、月の光っている割合が Skyfield と一致する', () => {
+    const getIlluminatedFraction = (date) => {
+      const moon = calculateMoonPosition(date).position.normalize();
+      const sun = calculateSunPosition(date).position.normalize();
+      return (1 - moon.dot(sun)) / 2;
+    };
+
+    expect(getIlluminatedFraction(new Date('2026-12-17T12:00:00Z'))).toBeCloseTo(0.522, 2); // 上弦
+    expect(getIlluminatedFraction(new Date('2026-12-24T14:00:00Z'))).toBeCloseTo(0.995, 2); // 満月
+    expect(getIlluminatedFraction(new Date('2027-01-04T20:00:00Z'))).toBeCloseTo(0.078, 2); // 新月前の細い月
   });
 });
