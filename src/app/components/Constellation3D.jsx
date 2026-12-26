@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Line, Html, OrbitControls } from '@react-three/drei';
 import { CompassRose } from './CompassRose';
 import { AltitudeLines } from './AltitudeLines';
 import { CameraController, FovZoom, VIEW_DISTANCE } from './CameraControls';
+import { StarLabelVisibility } from './StarLabelVisibility';
 import { calculatePosition } from '../utils/astronomy';
 
 const INITIAL_FOV = 75;
@@ -12,7 +13,7 @@ const INITIAL_FOV = 75;
 const TOUCHES = { ONE: THREE.TOUCH.ROTATE, TWO: null };
 
 // 星を表示するコンポーネント
-const Star = ({ position, magnitude, name }) => {
+const Star = ({ position, magnitude, name, labelRef }) => {
   // 等級から星の大きさを計算（等級が小さいほど明るい＝大きく表示）
   const size = Math.max(0.05, 0.2 - magnitude * 0.03);
   
@@ -24,7 +25,7 @@ const Star = ({ position, magnitude, name }) => {
       </mesh>
       {name && (
         <Html zIndexRange={[100, 0]} style={{ pointerEvents: 'none' }}>
-          <div style={{ color: 'white', fontSize: '12px', whiteSpace: 'nowrap' }}>
+          <div ref={labelRef} style={{ color: 'white', fontSize: '12px', whiteSpace: 'nowrap' }}>
             {name}
           </div>
         </Html>
@@ -50,6 +51,8 @@ const ConstellationLine = ({ start, end }) => {
 
 // 3Dモードの星座表示コンポーネント
 export const Constellation3D = ({ constellationData, selectedDate, showCompass, showAltitude, focusedObject }) => {
+  const labelElements = useRef(new Map()); // 星の名前 → ラベルのDOM要素
+
   return (
     <Canvas
       camera={{
@@ -76,6 +79,7 @@ export const Constellation3D = ({ constellationData, selectedDate, showCompass, 
                 key={star.name}
                 position={result.position}
                 magnitude={star.magnitude}
+                labelRef={(element) => { labelElements.current.set(star.name, element); }}
                 name={`${star.name_jp || star.name}${star.bayer_designation ? ` (${star.bayer_designation})` : ''}`}
               />
             );
@@ -107,6 +111,12 @@ export const Constellation3D = ({ constellationData, selectedDate, showCompass, 
         )}
       </group>
       <CameraController focusedObject={focusedObject} selectedDate={selectedDate} /> 
+      <StarLabelVisibility
+        constellations={constellationData.constellations}
+        selectedDate={selectedDate}
+        focusedObject={focusedObject}
+        labelElements={labelElements}
+      />
       <CompassRose 
         visible={showCompass} 
         focusedObject={focusedObject} 
