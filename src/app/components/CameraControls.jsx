@@ -98,7 +98,7 @@ export const CameraController = ({ focusedObject, selectedDate }) => {
   }, [controls]);
 
   // 選択された天体への回転を開始する
-  // 時間の早送り中は空の動きが見えるよう、日時が変わっただけでは回転しない
+  // 時間の早送り・巻き戻し中は空の動きが見えるよう、日時が変わっただけでは回転しない
   useEffect(() => {
     const previous = previousFocus.current;
     previousFocus.current = { focusedObject, controls };

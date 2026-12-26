@@ -1,24 +1,46 @@
 import React, { useEffect } from 'react';
-import { IconButton, Paper, Typography } from '@mui/material';
+import { Button, IconButton, Paper } from '@mui/material';
+import FastForwardIcon from '@mui/icons-material/FastForward';
+import FastRewindIcon from '@mui/icons-material/FastRewind';
 import PauseIcon from '@mui/icons-material/Pause';
-import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+import dayjs from 'dayjs';
+import { DateTimePicker } from './DateTimePicker';
 
-const SPEED = 600; // 再生中は1秒で10分進む
+const SPEED = 600; // 再生中は1秒で10分進む（巻き戻し中は戻る）
 
-// 表示中の日時と、時間を早送りするボタンを表示するコンポーネント
-export const TimePlayback = ({ selectedDate, onDateChange, isPlaying, onPlayingChange }) => {
+// 時間の巻き戻し・早送りのボタンと、日時の選択を表示するコンポーネント
+// direction は 1 が早送り、-1 が巻き戻し、0 が停止
+export const TimePlayback = ({ selectedDate, onDateChange, onDateSelect, direction, onDirectionChange }) => {
   useEffect(() => {
-    if (!isPlaying) return;
+    if (!direction) return;
 
     let previous = performance.now();
     let frame = requestAnimationFrame(function advance(now) {
       const elapsed = now - previous;
       previous = now;
-      onDateChange(date => date.add(elapsed * SPEED, 'millisecond'));
+      onDateChange(date => date.add(elapsed * SPEED * direction, 'millisecond'));
       frame = requestAnimationFrame(advance);
     });
     return () => cancelAnimationFrame(frame);
-  }, [isPlaying, onDateChange]);
+  }, [direction, onDateChange]);
+
+  const renderPlayButton = (buttonDirection, title, icon) => {
+    const isActive = direction === buttonDirection;
+    return (
+      <IconButton
+        onClick={() => onDirectionChange(isActive ? 0 : buttonDirection)}
+        color="inherit"
+        title={isActive ? '時間を止める' : title}
+      >
+        {isActive ? <PauseIcon /> : icon}
+      </IconButton>
+    );
+  };
+
+  const handleNow = () => {
+    onDirectionChange(0);
+    onDateSelect(dayjs());
+  };
 
   return (
     <Paper
@@ -30,25 +52,19 @@ export const TimePlayback = ({ selectedDate, onDateChange, isPlaying, onPlayingC
         transform: 'translateX(-50%)',
         display: 'flex',
         alignItems: 'center',
-        pr: 2,
         borderRadius: 6
       }}
     >
-      <IconButton
-        onClick={() => onPlayingChange(!isPlaying)}
-        color="inherit"
-        title={isPlaying ? '時間を止める' : '時間を早送りする'}
-      >
-        {isPlaying ? <PauseIcon /> : <PlayArrowIcon />}
-      </IconButton>
-      <Typography
-        variant="body2"
-        noWrap
-        sx={{ fontVariantNumeric: 'tabular-nums' }}
-        data-testid="current-time"
-      >
-        {selectedDate.format('YYYY/MM/DD HH:mm')}
-      </Typography>
+      {renderPlayButton(-1, '時間を巻き戻す', <FastRewindIcon />)}
+      <DateTimePicker
+        selectedDate={selectedDate}
+        onDateChange={onDateSelect}
+        onOpen={() => onDirectionChange(0)}
+      />
+      {renderPlayButton(1, '時間を早送りする', <FastForwardIcon />)}
+      <Button onClick={handleNow} color="inherit" title="現在の日時に戻す" sx={{ borderRadius: 6 }}>
+        現在
+      </Button>
     </Paper>
   );
 };

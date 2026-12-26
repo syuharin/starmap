@@ -14,7 +14,6 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import ExploreIcon from '@mui/icons-material/Explore';
 import HeightIcon from '@mui/icons-material/Height';
 import dayjs from 'dayjs';
-import { DateTimePicker } from './components/DateTimePicker';
 import { SearchBar } from './components/SearchBar';
 import { TimePlayback } from './components/TimePlayback';
 import { getActiveMeteorShower } from './utils/meteors';
@@ -39,7 +38,7 @@ export default function App() {
   const [showAltitude, setShowAltitude] = useState(true);
   const [showMeteors, setShowMeteors] = useState(true);
   const [selectedDate, setSelectedDate] = useState(dayjs());
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [playDirection, setPlayDirection] = useState(0);
   const [focusedObject, setFocusedObject] = useState(null);
 
   const activeShower = useMemo(() => getActiveMeteorShower(selectedDate), [selectedDate]);
@@ -99,10 +98,6 @@ export default function App() {
             </Typography>
             <SearchBar onResultSelect={setFocusedObject} />
             <Box sx={{ flexGrow: 1 }} />
-            <DateTimePicker
-              selectedDate={selectedDate}
-              onDateChange={handleDateSelect}
-            />
             <IconButton
               onClick={() => setShowCompass(!showCompass)}
               color="inherit"
@@ -161,8 +156,9 @@ export default function App() {
         <TimePlayback
           selectedDate={selectedDate}
           onDateChange={setSelectedDate}
-          isPlaying={isPlaying}
-          onPlayingChange={setIsPlaying}
+          onDateSelect={handleDateSelect}
+          direction={playDirection}
+          onDirectionChange={setPlayDirection}
         />
       </Box>
     </ThemeProvider>
