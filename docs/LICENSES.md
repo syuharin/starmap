@@ -29,7 +29,7 @@
 
 ## 星のデータ
 
-`supabase/add-constellations.sql` の星の位置・等級・固有名の出典は次のとおりです。
+`supabase/add-constellations.sql` と `supabase/add-summer-constellations.sql` の星の位置・等級・固有名の出典は次のとおりです。
 
 - [IAU Catalog of Star Names](https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt)（国際天文学連合 WGSN）: CC BY
 - [Wikidata](https://www.wikidata.org/)（固有名のない星と、ザニアの等級）: CC0
