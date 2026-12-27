@@ -131,6 +131,18 @@ export const calculateMoonPosition = (selectedDate, radius = 100) => {
   );
 };
 
+// 検索で選択された天体（星・星座・月・流星群）の方位角・高度を計算し、3D座標に変換する
+export const calculateObjectPosition = (object, selectedDate, radius = 100) => {
+  if (object.type === 'moon') return calculateMoonPosition(selectedDate, radius);
+  const isConstellation = object.type === 'constellation';
+  return calculatePosition(
+    isConstellation ? object.right_ascension_center : object.right_ascension,
+    isConstellation ? object.declination_center : object.declination,
+    selectedDate,
+    radius
+  );
+};
+
 // 天球上の位置を、地平線に向かって distance だけ下にずらす
 export const moveDownOnSky = (position, distance) => {
   const direction = position.clone().normalize();

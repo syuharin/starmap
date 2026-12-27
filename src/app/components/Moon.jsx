@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { calculateMoonPosition, calculateSunPosition, moveDownOnSky } from '../utils/astronomy';
 
 // 満ち欠けが見えるよう、実際の見かけの大きさ（距離100で半径約0.45）の4倍で表示する
-const MOON_RADIUS = 1.8;
+export const MOON_RADIUS = 1.8;
 const LIT_SIDE = new THREE.Vector3(0, 1, 0); // 半球ジオメトリの向き
 
 // 月と重ならないよう、ラベルは月の下端に置く

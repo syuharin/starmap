@@ -2,10 +2,17 @@ import React from 'react'; // Reactインポートを復元
 import { Html, Line } from '@react-three/drei';
 import * as THREE from 'three';
 import { MovingLine } from './MovingLine';
-import { calculatePosition } from '../utils/astronomy';
+import { MOON_RADIUS } from './Moon';
+import { calculateObjectPosition, moveDownOnSky } from '../utils/astronomy';
 
 // 検索された星のラベルを、星の位置からどれだけ上に離すか（px）
 export const FOCUS_LABEL_GAP = 8;
+
+// 拡大しても重ならないよう、月と流星群の印は上端をラベルの基準にする（距離100での中心から上端までの長さ）
+const TOP_OFFSETS = { moon: MOON_RADIUS, meteorShower: 2.2 };
+
+export const getFocusLabelPosition = (object, selectedDate) =>
+  moveDownOnSky(calculateObjectPosition(object, selectedDate).position, -(TOP_OFFSETS[object.type] ?? 0));
 
 // 方位点の生成関数
 const createDirectionPoint = (angle, radius) => {
@@ -63,24 +70,11 @@ export const CompassRose = React.memo(function CompassRose({ radius = 110, visib
   let objectName = null;
   
   if (focusedObject && selectedDate) {
-    let targetRA, targetDec;
-    
-    if (focusedObject.type === 'star') {
-      targetRA = focusedObject.right_ascension;
-      targetDec = focusedObject.declination;
-      objectName = focusedObject.name_jp || focusedObject.name;
-    } else if (focusedObject.type === 'constellation') {
-      targetRA = parseFloat(focusedObject.right_ascension_center);
-      targetDec = parseFloat(focusedObject.declination_center);
-      objectName = focusedObject.name_jp || focusedObject.name;
-    }
-    
-    if (!isNaN(targetRA) && !isNaN(targetDec)) {
-      const result = calculatePosition(targetRA, targetDec, selectedDate, radius);
-      objectDirection = result.position;
-      objectAltitude = result.debug.altitude;
-      objectAzimuth = result.debug.azimuth;
-    }
+    const result = calculateObjectPosition(focusedObject, selectedDate, radius);
+    objectName = focusedObject.name_jp || focusedObject.name;
+    objectDirection = result.position;
+    objectAltitude = result.debug.altitude;
+    objectAzimuth = result.debug.azimuth;
   }
 
   return (
@@ -197,18 +191,14 @@ export const CompassRose = React.memo(function CompassRose({ radius = 110, visib
           
           {/* 星座名と方位情報のラベル */}
           <Html
-            position={[
-              objectDirection.x * 0.7,
-              objectDirection.y * 0.7,
-              objectDirection.z * 0.7
-            ]}
+            position={getFocusLabelPosition(focusedObject, selectedDate).multiplyScalar(0.7)}
             style={{ pointerEvents: 'none' }}
           >
             <div ref={focusLabelRef} style={{
-              // 星名は星の右下に出るため、星の場合は重ならないよう上に置く
-              transform: focusedObject.type === 'star'
-                ? `translate(-50%, calc(-100% - ${FOCUS_LABEL_GAP}px))`
-                : 'none',
+              // 星・月・流星群の名前は下側に出るため、重ならないよう上に置く
+              transform: focusedObject.type === 'constellation'
+                ? 'none'
+                : `translate(-50%, calc(-100% - ${FOCUS_LABEL_GAP}px))`,
               color: '#ffcc00',
               fontSize: '14px',
               fontWeight: 'bold',

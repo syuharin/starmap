@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { calculatePosition } from '../utils/astronomy';
+import { calculateObjectPosition } from '../utils/astronomy';
 
 // OrbitControlsは注視点の周りを回るため、注視点を原点に置き、
 // カメラをごくわずかに離すことで「原点から見回す」視点を実現する
@@ -107,12 +107,7 @@ export const CameraController = ({ focusedObject, selectedDate }) => {
     transition.current = null;
     if (!focusedObject || !controls) return;
 
-    const isStar = focusedObject.type === 'star';
-    const { debug } = calculatePosition(
-      isStar ? focusedObject.right_ascension : focusedObject.right_ascension_center,
-      isStar ? focusedObject.declination : focusedObject.declination_center,
-      selectedDate
-    );
+    const { debug } = calculateObjectPosition(focusedObject, selectedDate);
 
     const direction = camera.getWorldDirection(new THREE.Vector3());
     const fromAzimuth = Math.atan2(direction.x, -direction.z);

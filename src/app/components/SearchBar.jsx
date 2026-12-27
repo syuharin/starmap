@@ -3,9 +3,22 @@ import { Autocomplete, TextField, CircularProgress } from '@mui/material';
 import { searchCelestialObjects } from '../services/starService';
 import StarIcon from '@mui/icons-material/Star';
 import PublicIcon from '@mui/icons-material/Public';
+import NightlightIcon from '@mui/icons-material/Nightlight';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import { METEOR_SHOWERS } from '../utils/meteors';
 
+const MOON = { type: 'moon', id: 'moon', name: 'Moon', name_jp: '月', label: '月 (Moon)' };
+
+const OPTION_ICONS = {
+  star: StarIcon,
+  constellation: PublicIcon,
+  moon: NightlightIcon,
+  meteorShower: AutoAwesomeIcon,
+};
+
+// meteorShowerName は表示中の流星群の名前。表示中のものだけを検索できる
 // 時間の早送り中に毎フレーム作り直さないよう、memo で囲む
-export const SearchBar = React.memo(function SearchBar({ onResultSelect }) {
+export const SearchBar = React.memo(function SearchBar({ onResultSelect, meteorShowerName }) {
   const [open, setOpen] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const [options, setOptions] = useState([]);
@@ -27,7 +40,11 @@ export const SearchBar = React.memo(function SearchBar({ onResultSelect }) {
       try {
         const results = await searchCelestialObjects(inputValue);
         if (!isCurrent) return;
-        // 星と星座の結果を統合
+        const showers = METEOR_SHOWERS
+          .filter(({ name }) => name === meteorShowerName)
+          .map(shower => ({ ...shower, type: 'meteorShower', id: shower.name, label: shower.name }));
+        const keyword = inputValue.trim().toLowerCase();
+        // 星・星座・月・流星群の結果を統合
         const combinedResults = [
           ...results.stars.map(star => ({
             ...star,
@@ -40,7 +57,8 @@ export const SearchBar = React.memo(function SearchBar({ onResultSelect }) {
             label: `${constellation.name_jp} (${constellation.name})`,
             right_ascension_center: parseFloat(constellation.right_ascension_center),
             declination_center: parseFloat(constellation.declination_center)
-          }))
+          })),
+          ...[MOON, ...showers].filter(({ label }) => label.toLowerCase().includes(keyword))
         ];
         setOptions(combinedResults);
       } catch (error) {
@@ -57,7 +75,7 @@ export const SearchBar = React.memo(function SearchBar({ onResultSelect }) {
       clearTimeout(searchTimer);
       setLoading(false);
     };
-  }, [inputValue]);
+  }, [inputValue, meteorShowerName]);
 
   return (
     <Autocomplete
@@ -79,18 +97,21 @@ export const SearchBar = React.memo(function SearchBar({ onResultSelect }) {
       }
       getOptionLabel={(option) => option.label || ''}
       options={options}
-      filterOptions={(x) => x} // 絞り込みはAPI側で行う
+      filterOptions={(x) => x} // 絞り込みは検索時に済んでいる
       loading={loading}
-      renderOption={(props, option) => (
-        <li {...props}>
-          {option.type === 'star' ? <StarIcon sx={{ mr: 1 }} /> : <PublicIcon sx={{ mr: 1 }} />}
-          {option.label}
-        </li>
-      )}
+      renderOption={(props, option) => {
+        const Icon = OPTION_ICONS[option.type];
+        return (
+          <li {...props}>
+            <Icon sx={{ mr: 1 }} />
+            {option.label}
+          </li>
+        );
+      }}
       renderInput={(params) => (
         <TextField
           {...params}
-          label="星・星座を検索"
+          label="天体を検索"
           InputProps={{
             ...params.InputProps,
             endAdornment: (
