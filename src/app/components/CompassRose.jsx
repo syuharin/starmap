@@ -204,7 +204,7 @@ export const CompassRose = React.memo(function CompassRose({ radius = 110, visib
             style={{ pointerEvents: 'none' }}
           >
             <div ref={focusLabelRef} style={{
-              // 星・月・流星群の名前は下側に出るため、重ならないよう上に置く
+              // 星・惑星・月・流星群の名前は下側に出るため、重ならないよう上に置く
               transform: focusedObject.type === 'constellation'
                 ? 'none'
                 : `translate(-50%, calc(-100% - ${FOCUS_LABEL_GAP}px))`,

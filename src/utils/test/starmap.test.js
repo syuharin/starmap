@@ -344,7 +344,7 @@ describe('StarMap Component Tests', () => {
     }
   }, 30000);
 
-  test('月と、表示中の流星群を検索できる', async () => {
+  test('月・惑星と、表示中の流星群を検索できる', async () => {
     try {
       const selectAll = async () => {
         await page.keyboard.down('Control');
@@ -378,6 +378,7 @@ describe('StarMap Component Tests', () => {
 
       await setDate('202612142330');
       const moon = await search('月', '月 (Moon)', '月');
+      const planet = await search('木星', '木星 (Jupiter)', '木星');
       const shower = await search('ふたご', 'ふたご座流星群', 'ふたご座流星群');
       const screenshotPath = await takeScreenshot(page, 'moon-meteor-search-test');
 
@@ -386,15 +387,15 @@ describe('StarMap Component Tests', () => {
       const remaining = await page.$eval('[data-testid="constellation-container"]', element => element.innerText.includes('ふたご座流星群'));
 
       const testResult = {
-        name: '月・流星群の検索テスト',
-        passed: !!moon && !!shower && !remaining,
-        details: { moon, shower, remaining, screenshotPath },
+        name: '月・惑星・流星群の検索テスト',
+        passed: !!moon && !!planet && !!shower && !remaining,
+        details: { moon, planet, shower, remaining, screenshotPath },
       };
 
       testResults.push(testResult);
       expect(testResult.passed).toBe(true);
     } catch (error) {
-      console.error('月・流星群の検索テストに失敗:', error);
+      console.error('月・惑星・流星群の検索テストに失敗:', error);
       throw error;
     }
   }, 30000);
