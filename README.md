@@ -30,7 +30,7 @@
 
 ### 今後の実装予定
 - 過去・未来の星図表示
-- さらなる星座の追加（カシオペア座、さそり座など）
+- さらなる星座の追加
 - 方位磁石との連携（コンパス連動）
 - 星座の詳細情報表示
 - カメラ位置のGPS連動
@@ -86,7 +86,7 @@ npm run dev
 http://localhost:3002 で起動します。
 
 ### 現在の制限事項
-- オリオン座、北斗七星、夏の大三角のみ表示可能
+- 表示できるのは、オリオン座・北斗七星・夏の大三角と、代表的な10星座（カシオペア座・さそり座・ふたご座・おうし座・しし座・おおいぬ座・こいぬ座・おとめ座・ペガスス座・こぐま座）のみ
 - 星座の詳細情報表示は未実装
 
 ## デプロイ手順
@@ -97,7 +97,8 @@ http://localhost:3002 で起動します。
 #### データベース（Supabase）
 1. [Supabase](https://supabase.com/dashboard) で新しいプロジェクトを作成します。
 2. SQL Editor で [`supabase/setup.sql`](supabase/setup.sql) の内容を1回だけ実行します。テーブルと初期データが作成され、公開用キーには読み取りだけが許可されます。
-3. Project URL と Publishable key（`sb_publishable_` で始まるもの）を控えておきます。
+3. 続けて [`supabase/add-constellations.sql`](supabase/add-constellations.sql) の内容を1回だけ実行します。代表的な10星座が追加されます。
+4. Project URL と Publishable key（`sb_publishable_` で始まるもの）を控えておきます。
 
 無料プランでは、利用の少ない状態が1週間続くとプロジェクトが一時停止します。停止した場合は、Supabase の管理画面から再開してください。
 
