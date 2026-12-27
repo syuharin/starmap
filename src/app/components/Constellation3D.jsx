@@ -41,21 +41,6 @@ const Star = React.memo(function Star({ id, magnitude, name, color = 'white', la
   );
 });
 
-// 星座線を表示するコンポーネント
-const ConstellationLine = ({ start, end }) => {
-  const points = [start, end];
-  
-  return (
-    <MovingLine
-      points={points}
-      color="white"
-      lineWidth={1}
-      opacity={0.3}
-      transparent
-    />
-  );
-};
-
 // 3Dモードの星座表示コンポーネント
 export const Constellation3D = ({ constellationData, selectedDate, location, showCompass, showAltitude, focusedObject, meteorShower }) => {
   const labelElements = useRef(new Map()); // 星・惑星・月・流星群の名前 → ラベルのDOM要素
@@ -95,29 +80,20 @@ export const Constellation3D = ({ constellationData, selectedDate, location, sho
           })
         )}
 
-        {/* 星座線を表示 */}
-        {constellationData.constellations.map(constellation => 
-          constellation.lines.map(line => {
-            // 共通の座標計算関数を使用
-            const startResult = calculatePosition(line.star1.right_ascension, line.star1.declination, selectedDate, location);
-            const endResult = calculatePosition(line.star2.right_ascension, line.star2.declination, selectedDate, location);
-            
-            // NaNチェックを追加
-            if (isNaN(startResult.position.x) || isNaN(startResult.position.y) || isNaN(startResult.position.z) || 
-                isNaN(endResult.position.x) || isNaN(endResult.position.y) || isNaN(endResult.position.z)) {
-              console.error("NaN detected in line calculation for:", line);
-              return null; // NaNが含まれる場合は線を描画しない
-            }
-
-            return (
-              <ConstellationLine
-                key={`${line.star1.name}-${line.star2.name}`}
-                start={startResult.position}
-                end={endResult.position}
-              />
-            );
-          })
-        )}
+        {/* 星座線を表示（1本ずつ描くと重いため、星座ごとにまとめる） */}
+        {constellationData.constellations.filter(constellation => constellation.lines.length > 0).map(constellation => (
+          <MovingLine
+            key={constellation.name}
+            segments
+            points={constellation.lines.flatMap(({ star1, star2 }) => [star1, star2]).map(star => (
+              calculatePosition(star.right_ascension, star.declination, selectedDate, location).position
+            ))}
+            color="white"
+            lineWidth={1}
+            opacity={0.3}
+            transparent
+          />
+        ))}
         {/* 惑星を表示 */}
         {PLANETS.map(planet => (
           <group key={planet.name} position={calculatePlanetPosition(planet, selectedDate, location).position}>

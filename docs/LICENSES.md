@@ -27,6 +27,13 @@
 - react-dom: MIT
 - three: MIT
 
+## 星のデータ
+
+`supabase/add-constellations.sql` の星の位置・等級・固有名の出典は次のとおりです。
+
+- [IAU Catalog of Star Names](https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt)（国際天文学連合 WGSN）: CC BY
+- [Wikidata](https://www.wikidata.org/)（固有名のない星と、ザニアの等級）: CC0
+
 ## ライセンスの遵守について
 
 本プロジェクトを使用または貢献する際には、プロジェクト自体のライセンスおよび依存ライブラリのライセンス条件を遵守してください。

@@ -100,6 +100,14 @@ export default function App() {
         paper: darkMode ? '#1a1a1a' : '#f5f5f5',
       },
     },
+    components: {
+      MuiCssBaseline: {
+        styleOverrides: {
+          // 標準の inherit は、動くラベルが多いとスタイルの再計算が非常に重くなるため、同じ結果になる値を直接指定する
+          '*, *::before, *::after': { boxSizing: 'border-box' },
+        },
+      },
+    },
   }), [darkMode]);
 
   return (
