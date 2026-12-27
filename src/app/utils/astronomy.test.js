@@ -1,4 +1,5 @@
-import { calculateMoonPosition, calculatePosition, calculateSunPosition } from './astronomy';
+import * as THREE from 'three';
+import { PLANETS, calculateMoonPosition, calculatePlanetPosition, calculatePosition, calculateSunPosition } from './astronomy';
 
 // 期待値は Skyfield で計算した東京（北緯35.6762度、東経139.6503度）での方位角・高度。
 // 赤経・赤緯は J2000.0 の値。歳差と章動を含み、大気差・光行差・固有運動は含まない。
@@ -55,6 +56,37 @@ describe('calculateMoonPosition', () => {
 
     expect(Math.abs(debug.altitude - altitude)).toBeLessThan(0.1);
     expect(Math.abs(debug.azimuth - azimuth)).toBeLessThan(0.2);
+  });
+});
+
+describe('calculatePlanetPosition', () => {
+  // 期待値は月と同じ方法で計算した東京での惑星の高度・方位角
+  test.each([
+    ['Mercury', '1926-07-01T12:00:00Z', -5.007, 299.809],
+    ['Mercury', '2026-12-26T18:00:00Z', -43.327, 91.793],
+    ['Mercury', '2126-01-01T12:00:00Z', -49.639, 273.09],
+    ['Venus', '1926-07-01T12:00:00Z', -35.285, 356.563],
+    ['Venus', '2026-12-26T18:00:00Z', -1.815, 106.107],
+    ['Venus', '2126-01-01T12:00:00Z', -70.613, 337.852],
+    ['Mars', '1926-07-01T12:00:00Z', -32.087, 59.963],
+    ['Mars', '2026-12-26T18:00:00Z', 60.922, 143.816],
+    ['Mars', '2126-01-01T12:00:00Z', -9.166, 259.636],
+    ['Jupiter', '1926-07-01T12:00:00Z', -8.554, 100.498],
+    ['Jupiter', '2026-12-26T18:00:00Z', 67.441, 168.89],
+    ['Jupiter', '2126-01-01T12:00:00Z', -69.926, 306.483],
+    ['Saturn', '1926-07-01T12:00:00Z', 37.885, 192.745],
+    ['Saturn', '2026-12-26T18:00:00Z', -35.362, 302.325],
+    ['Saturn', '2126-01-01T12:00:00Z', -6.858, 74.68],
+  ])('%s の %s の方向が Skyfield と一致する', (name, date, altitude, azimuth) => {
+    const planet = PLANETS.find(candidate => candidate.name === name);
+    const { position } = calculatePlanetPosition(planet, new Date(date));
+    const expected = new THREE.Vector3(0, 0, -1)
+      .applyAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.degToRad(altitude))
+      .applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(-azimuth));
+
+    // 簡易な計算式のため、木星と土星は誤差が大きい（1926〜2126年で最大0.5度）
+    const tolerance = ['Jupiter', 'Saturn'].includes(name) ? 0.5 : 0.1;
+    expect(THREE.MathUtils.radToDeg(position.angleTo(expected))).toBeLessThan(tolerance);
   });
 });
 

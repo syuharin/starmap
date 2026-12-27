@@ -3,8 +3,10 @@ import { Autocomplete, TextField, CircularProgress } from '@mui/material';
 import { searchCelestialObjects } from '../services/starService';
 import StarIcon from '@mui/icons-material/Star';
 import PublicIcon from '@mui/icons-material/Public';
+import CircleIcon from '@mui/icons-material/Circle';
 import NightlightIcon from '@mui/icons-material/Nightlight';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import { PLANETS } from '../utils/astronomy';
 import { METEOR_SHOWERS } from '../utils/meteors';
 
 const MOON = { type: 'moon', id: 'moon', name: 'Moon', name_jp: '月', label: '月 (Moon)' };
@@ -12,6 +14,7 @@ const MOON = { type: 'moon', id: 'moon', name: 'Moon', name_jp: '月', label: '�
 const OPTION_ICONS = {
   star: StarIcon,
   constellation: PublicIcon,
+  planet: CircleIcon,
   moon: NightlightIcon,
   meteorShower: AutoAwesomeIcon,
 };
@@ -44,8 +47,10 @@ export const SearchBar = React.memo(function SearchBar({ onResultSelect, meteorS
         const showers = METEOR_SHOWERS
           .filter(({ name }) => name === meteorShowerName)
           .map(shower => ({ ...shower, type: 'meteorShower', id: shower.name, label: shower.name }));
+        const planets = PLANETS
+          .map(planet => ({ ...planet, type: 'planet', id: planet.name, label: `${planet.name_jp} (${planet.name})` }));
         const keyword = query.trim().toLowerCase();
-        // 星・星座・月・流星群の結果を統合
+        // 星・星座・惑星・月・流星群の結果を統合
         const combinedResults = [
           ...results.stars.map(star => ({
             ...star,
@@ -59,7 +64,7 @@ export const SearchBar = React.memo(function SearchBar({ onResultSelect, meteorS
             right_ascension_center: parseFloat(constellation.right_ascension_center),
             declination_center: parseFloat(constellation.declination_center)
           })),
-          ...[{ ...MOON }, ...showers].filter(({ label }) => label.toLowerCase().includes(keyword))
+          ...[...planets, { ...MOON }, ...showers].filter(({ label }) => label.toLowerCase().includes(keyword))
         ];
         setOptions(combinedResults);
       } catch (error) {

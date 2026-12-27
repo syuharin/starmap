@@ -131,9 +131,79 @@ export const calculateMoonPosition = (selectedDate, radius = 100) => {
   );
 };
 
-// 検索で選択された天体（星・星座・月・流星群）の方位角・高度を計算し、3D座標に変換する
+// 軌道要素は [軌道長半径（天文単位）, 離心率, 軌道傾斜角, 平均黄経, 近日点黄経, 昇交点黄経]（角度は度）で、
+// elements が2000年1月1日12時の値、rates が1ユリウス世紀あたりの変化量（黄道座標、J2000.0）
+// 出典: JPL "Approximate Positions of the Planets" Table 1
+const EARTH = {
+  elements: [1.00000261, 0.01671123, -0.00001531, 100.46457166, 102.93768193, 0],
+  rates: [0.00000562, -0.00004392, -0.01294668, 35999.37244981, 0.32327364, 0],
+};
+
+// magnitude は明るさの目安（実際は時期によって変わる）
+export const PLANETS = [
+  {
+    name: 'Mercury', name_jp: '水星', magnitude: 0, color: '#d9d2ca',
+    elements: [0.38709927, 0.20563593, 7.00497902, 252.25032350, 77.45779628, 48.33076593],
+    rates: [0.00000037, 0.00001906, -0.00594749, 149472.67411175, 0.16047689, -0.12534081],
+  },
+  {
+    name: 'Venus', name_jp: '金星', magnitude: -4.4, color: '#fff3d0',
+    elements: [0.72333566, 0.00677672, 3.39467605, 181.97909950, 131.60246718, 76.67984255],
+    rates: [0.00000390, -0.00004107, -0.00078890, 58517.81538729, 0.00268329, -0.27769418],
+  },
+  {
+    name: 'Mars', name_jp: '火星', magnitude: 0, color: '#ff8a5c',
+    elements: [1.52371034, 0.09339410, 1.84969142, -4.55343205, -23.94362959, 49.55953891],
+    rates: [0.00001847, 0.00007882, -0.00813131, 19140.30268499, 0.44441088, -0.29257343],
+  },
+  {
+    name: 'Jupiter', name_jp: '木星', magnitude: -2.5, color: '#ffd9a8',
+    elements: [5.20288700, 0.04838624, 1.30439695, 34.39644051, 14.72847983, 100.47390909],
+    rates: [-0.00011607, -0.00013253, -0.00183714, 3034.74612775, 0.21252668, 0.20469106],
+  },
+  {
+    name: 'Saturn', name_jp: '土星', magnitude: 0.5, color: '#f0d890',
+    elements: [9.53667594, 0.05386179, 2.48599187, 49.95424423, 92.59887831, 113.66242448],
+    rates: [-0.00125060, -0.00050991, 0.00193609, 1222.49362201, -0.41897216, -0.28867794],
+  },
+];
+
+// 太陽から見た惑星の位置（黄道座標、J2000.0、天文単位）
+const getHeliocentricPosition = ({ elements, rates }, t) => {
+  const [a, e, inclination, meanLongitude, perihelion, node] = elements.map((value, i) => value + rates[i] * t);
+  const meanAnomaly = THREE.MathUtils.degToRad(meanLongitude - perihelion);
+
+  // ケプラー方程式をニュートン法で解き、離心近点角を求める
+  let anomaly = meanAnomaly;
+  for (let i = 0; i < 5; i++) {
+    anomaly -= (anomaly - e * Math.sin(anomaly) - meanAnomaly) / (1 - e * Math.cos(anomaly));
+  }
+
+  return new THREE.Vector3(a * (Math.cos(anomaly) - e), a * Math.sqrt(1 - e * e) * Math.sin(anomaly), 0)
+    .applyAxisAngle(new THREE.Vector3(0, 0, 1), THREE.MathUtils.degToRad(perihelion - node))
+    .applyAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.degToRad(inclination))
+    .applyAxisAngle(new THREE.Vector3(0, 0, 1), THREE.MathUtils.degToRad(node));
+};
+
+// 惑星の方位角・高度を計算し、3D座標に変換する（光が届くまでの時間と視差は、影響が小さいため省略）
+export const calculatePlanetPosition = (planet, selectedDate, radius = 100) => {
+  const t = getJulianCenturies(selectedDate);
+  const { x, y, z } = getHeliocentricPosition(planet, t)
+    .sub(getHeliocentricPosition(EARTH, t))
+    .applyAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.degToRad(23.43928)); // 赤道座標に変換
+
+  return calculatePosition(
+    THREE.MathUtils.radToDeg(Math.atan2(y, x)),
+    THREE.MathUtils.radToDeg(Math.atan2(z, Math.hypot(x, y))),
+    selectedDate,
+    radius
+  );
+};
+
+// 検索で選択された天体（星・星座・惑星・月・流星群）の方位角・高度を計算し、3D座標に変換する
 export const calculateObjectPosition = (object, selectedDate, radius = 100) => {
   if (object.type === 'moon') return calculateMoonPosition(selectedDate, radius);
+  if (object.type === 'planet') return calculatePlanetPosition(object, selectedDate, radius);
   const isConstellation = object.type === 'constellation';
   return calculatePosition(
     isConstellation ? object.right_ascension_center : object.right_ascension,

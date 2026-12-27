@@ -9,15 +9,15 @@ import { MeteorShower } from './MeteorShower';
 import { Moon } from './Moon';
 import { MovingLine } from './MovingLine';
 import { StarLabelVisibility } from './StarLabelVisibility';
-import { calculatePosition } from '../utils/astronomy';
+import { PLANETS, calculatePlanetPosition, calculatePosition } from '../utils/astronomy';
 
 const INITIAL_FOV = 75;
 // 二本指の操作はFovZoomがピンチズームとして扱うため、その間は回転させない
 const TOUCHES = { ONE: THREE.TOUCH.ROTATE, TWO: null };
 
-// 星と星名を表示するコンポーネント
+// 星・惑星とその名前を表示するコンポーネント
 // 時間の早送り中に毎フレーム作り直さないよう、memo で囲み、位置は親の group で指定する
-const Star = React.memo(function Star({ id, magnitude, name, labelElements }) {
+const Star = React.memo(function Star({ id, magnitude, name, color = 'white', labelElements }) {
   // 等級から星の大きさを計算（等級が小さいほど明るい＝大きく表示）
   const size = Math.max(0.05, 0.2 - magnitude * 0.03);
   
@@ -25,13 +25,13 @@ const Star = React.memo(function Star({ id, magnitude, name, labelElements }) {
     <>
       <mesh>
         <sphereGeometry args={[size, 32, 32]} />
-        <meshBasicMaterial color="white" />
+        <meshBasicMaterial color={color} />
       </mesh>
       {name && (
         <Html zIndexRange={[100, 0]} style={{ pointerEvents: 'none' }}>
           <div
             ref={(element) => { labelElements.current.set(id, element); }}
-            style={{ color: 'white', fontSize: '12px', whiteSpace: 'nowrap' }}
+            style={{ color, fontSize: '12px', whiteSpace: 'nowrap' }}
           >
             {name}
           </div>
@@ -58,7 +58,7 @@ const ConstellationLine = ({ start, end }) => {
 
 // 3Dモードの星座表示コンポーネント
 export const Constellation3D = ({ constellationData, selectedDate, showCompass, showAltitude, focusedObject, meteorShower }) => {
-  const labelElements = useRef(new Map()); // 星・月・流星群の名前 → ラベルのDOM要素
+  const labelElements = useRef(new Map()); // 星・惑星・月・流星群の名前 → ラベルのDOM要素
   const focusLabelRef = useRef(null);
 
   return (
@@ -118,6 +118,18 @@ export const Constellation3D = ({ constellationData, selectedDate, showCompass, 
             );
           })
         )}
+        {/* 惑星を表示 */}
+        {PLANETS.map(planet => (
+          <group key={planet.name} position={calculatePlanetPosition(planet, selectedDate).position}>
+            <Star
+              id={planet.name}
+              magnitude={planet.magnitude}
+              name={planet.name_jp}
+              color={planet.color}
+              labelElements={labelElements}
+            />
+          </group>
+        ))}
       </group>
       <Moon
         selectedDate={selectedDate}
