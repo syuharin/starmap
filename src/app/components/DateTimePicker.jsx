@@ -5,7 +5,7 @@ import { DateTimeField } from '@mui/x-date-pickers/DateTimeField';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import dayjs from 'dayjs';
 import 'dayjs/locale/ja';
-import { Box, Button, Popover, Slider } from '@mui/material';
+import { Box, Button, Popover, Slider, alpha, useMediaQuery } from '@mui/material';
 
 dayjs.locale('ja');
 
@@ -14,6 +14,7 @@ const HOUR_MARKS = [0, 6, 12, 18].map(hour => ({ value: hour * 60, label: `${hou
 // 表示中の日時のボタンと、押すと開く日時の選択画面。選んだ日時はすぐ星図に反映する
 export const DateTimePicker = ({ selectedDate, onDateChange, onOpen }) => {
   const [anchor, setAnchor] = React.useState(null);
+  const isWide = useMediaQuery('(min-width:700px)');
   const minDate = dayjs().subtract(100, 'year');
   const maxDate = dayjs().add(100, 'year');
 
@@ -47,8 +48,17 @@ export const DateTimePicker = ({ selectedDate, onDateChange, onOpen }) => {
         open={Boolean(anchor)}
         anchorEl={anchor}
         onClose={() => setAnchor(null)}
-        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-        transformOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        // 星図が隠れないよう半透明にし、幅があるときは画面中央を避けて左に開く
+        anchorOrigin={isWide ? { vertical: 'bottom', horizontal: 'left' } : { vertical: 'top', horizontal: 'center' }}
+        transformOrigin={isWide ? { vertical: 'bottom', horizontal: 368 } : { vertical: 'bottom', horizontal: 'center' }}
+        slotProps={{
+          paper: {
+            sx: {
+              backgroundColor: theme => alpha(theme.palette.background.paper, 0.5),
+              backgroundImage: 'none',
+            },
+          },
+        }}
       >
         <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="ja">
           <Box sx={{ width: 320, pt: 2 }}>

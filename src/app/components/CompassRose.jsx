@@ -14,6 +14,9 @@ const TOP_OFFSETS = { moon: MOON_RADIUS, meteorShower: 2.2 };
 export const getFocusLabelPosition = (object, selectedDate) =>
   moveDownOnSky(calculateObjectPosition(object, selectedDate).position, -(TOP_OFFSETS[object.type] ?? 0));
 
+// 黄色い線の先が天体に重ならないよう、天体の端から空ける長さ（距離100での長さ）
+const LINE_GAP = 1;
+
 // 方位点の生成関数
 const createDirectionPoint = (angle, radius) => {
   const phi = THREE.MathUtils.degToRad(angle);
@@ -64,7 +67,8 @@ export const CompassRose = React.memo(function CompassRose({ radius = 110, visib
   ];
 
   // 検索された星座の方位角と高度を計算
-  let objectDirection = null;
+  let arrowTarget = null;
+  let altitudeLineTarget = null;
   let objectAltitude = null;
   let objectAzimuth = null;
   let objectName = null;
@@ -72,8 +76,13 @@ export const CompassRose = React.memo(function CompassRose({ radius = 110, visib
   if (focusedObject && selectedDate) {
     const result = calculateObjectPosition(focusedObject, selectedDate, radius);
     objectName = focusedObject.name_jp || focusedObject.name;
-    objectDirection = result.position;
     objectAltitude = result.debug.altitude;
+    // 星座は範囲の中心を指す。それ以外は、矢印は天体の下側、補助線は地平線に近い側で止める
+    const gap = focusedObject.type === 'constellation'
+      ? 0
+      : ((TOP_OFFSETS[focusedObject.type] ?? 0) + LINE_GAP) * radius / 100;
+    arrowTarget = moveDownOnSky(result.position, gap);
+    altitudeLineTarget = moveDownOnSky(result.position, objectAltitude >= 0 ? gap : -gap);
     objectAzimuth = result.debug.azimuth;
   }
 
@@ -146,16 +155,16 @@ export const CompassRose = React.memo(function CompassRose({ radius = 110, visib
       })}
 
       {/* 検索された星座の方向を示す矢印 */}
-      {objectDirection && (
+      {arrowTarget && (
         <group>
           {/* 原点から星座の実際の3D位置へ向かう矢印 */}
           <MovingLine
             points={[
               new THREE.Vector3(0, 0, 0),
               new THREE.Vector3(
-                objectDirection.x * 0.9,
-                objectDirection.y * 0.9,
-                objectDirection.z * 0.9
+                arrowTarget.x * 0.9,
+                arrowTarget.y * 0.9,
+                arrowTarget.z * 0.9
               )
             ]}
             color="#ffcc00" // 黄色で目立たせる
@@ -168,19 +177,19 @@ export const CompassRose = React.memo(function CompassRose({ radius = 110, visib
           <MovingLine
             points={[
               new THREE.Vector3(
-                objectDirection.x * 0.85,
-                objectDirection.y * 0.85,
-                objectDirection.z * 0.85
+                arrowTarget.x * 0.85,
+                arrowTarget.y * 0.85,
+                arrowTarget.z * 0.85
               ),
               new THREE.Vector3(
-                objectDirection.x * 0.9,
-                objectDirection.y * 0.9,
-                objectDirection.z * 0.9
+                arrowTarget.x * 0.9,
+                arrowTarget.y * 0.9,
+                arrowTarget.z * 0.9
               ),
               new THREE.Vector3(
-                objectDirection.x * 0.85 + objectDirection.z * 0.03,
-                objectDirection.y * 0.85,
-                objectDirection.z * 0.85 - objectDirection.x * 0.03
+                arrowTarget.x * 0.85 + arrowTarget.z * 0.03,
+                arrowTarget.y * 0.85,
+                arrowTarget.z * 0.85 - arrowTarget.x * 0.03
               )
             ]}
             color="#ffcc00"
@@ -219,14 +228,14 @@ export const CompassRose = React.memo(function CompassRose({ radius = 110, visib
           <MovingLine
             points={[
               new THREE.Vector3(
-                objectDirection.x * 0.9,
+                altitudeLineTarget.x * 0.9,
                 0,
-                objectDirection.z * 0.9
+                altitudeLineTarget.z * 0.9
               ),
               new THREE.Vector3(
-                objectDirection.x * 0.9,
-                objectDirection.y * 0.9,
-                objectDirection.z * 0.9
+                altitudeLineTarget.x * 0.9,
+                altitudeLineTarget.y * 0.9,
+                altitudeLineTarget.z * 0.9
               )
             ]}
             color="#ffcc00"

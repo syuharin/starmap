@@ -19,13 +19,14 @@ export const Moon = ({ selectedDate, labelRef }) => {
   return (
     <>
       <group position={calculateMoonPosition(selectedDate).position} quaternion={rotation}>
-        <mesh>
+        {/* 検索時の黄色い線などに隠れないよう、線の後に重ねて描く */}
+        <mesh renderOrder={1}>
           <sphereGeometry args={[MOON_RADIUS, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
-          <meshBasicMaterial color="#fff4c2" />
+          <meshBasicMaterial color="#fff4c2" transparent depthTest={false} />
         </mesh>
-        <mesh>
+        <mesh renderOrder={1}>
           <sphereGeometry args={[MOON_RADIUS, 32, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} />
-          <meshBasicMaterial color="#2b2b30" />
+          <meshBasicMaterial color="#2b2b30" transparent depthTest={false} />
         </mesh>
       </group>
       <Html position={getMoonLabelPosition(selectedDate)} zIndexRange={[100, 0]} style={{ pointerEvents: 'none' }}>
