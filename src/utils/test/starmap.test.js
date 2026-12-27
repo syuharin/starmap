@@ -306,19 +306,32 @@ describe('StarMap Component Tests', () => {
       await option.click();
 
       // 選択した星座の名前・方角・高度が星図に表示されるのを待つ
-      const label = await page.waitForFunction(() => {
-        const { innerText } = document.querySelector('[data-testid="constellation-container"]');
-        return innerText.match(/オリオン座 [東西南北]+ (高度 \d+°|地平線下)/)?.[0];
-      }, { timeout: 10000 });
-      const labelText = await label.jsonValue();
+      const waitForLabel = async () => {
+        const label = await page.waitForFunction(() => {
+          const { innerText } = document.querySelector('[data-testid="constellation-container"]');
+          return innerText.match(/オリオン座 [東西南北]+ (高度 \d+°|地平線下)/)?.[0];
+        }, { timeout: 10000 });
+        return label.jsonValue();
+      };
+      const labelText = await waitForLabel();
+
+      // 星図をクリックして選択を解除した後、同じ候補をもう一度選べる
+      await page.mouse.click(300, 300);
+      await page.waitForFunction(() => (
+        !document.querySelector('[data-testid="constellation-container"]').innerText.includes('オリオン座')
+      ), { timeout: 10000 });
+      await page.click('input[role="combobox"]');
+      await (await page.waitForSelector('[role="option"]', { timeout: 10000 })).click();
+      const reselectedLabelText = await waitForLabel();
       const searchScreenshot = await takeScreenshot(page, 'search-test');
 
       const testResult = {
         name: '検索機能テスト',
-        passed: optionText === 'オリオン座 (Orion)' && !!labelText,
+        passed: optionText === 'オリオン座 (Orion)' && !!labelText && !!reselectedLabelText,
         details: {
           optionText,
           labelText,
+          reselectedLabelText,
           searchScreenshot,
         },
       };

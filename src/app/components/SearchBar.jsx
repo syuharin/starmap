@@ -21,12 +21,13 @@ const OPTION_ICONS = {
 export const SearchBar = React.memo(function SearchBar({ onResultSelect, meteorShowerName }) {
   const [open, setOpen] = useState(false);
   const [inputValue, setInputValue] = useState('');
+  const [query, setQuery] = useState(''); // 検索する文字。候補を選んで入力欄が書き換わったときは変えない
   const [options, setOptions] = useState([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     // 検索クエリが空の場合は検索しない
-    if (!inputValue.trim()) {
+    if (!query.trim()) {
       setOptions([]);
       return;
     }
@@ -38,12 +39,12 @@ export const SearchBar = React.memo(function SearchBar({ onResultSelect, meteorS
     const searchTimer = setTimeout(async () => {
       setLoading(true);
       try {
-        const results = await searchCelestialObjects(inputValue);
+        const results = await searchCelestialObjects(query);
         if (!isCurrent) return;
         const showers = METEOR_SHOWERS
           .filter(({ name }) => name === meteorShowerName)
           .map(shower => ({ ...shower, type: 'meteorShower', id: shower.name, label: shower.name }));
-        const keyword = inputValue.trim().toLowerCase();
+        const keyword = query.trim().toLowerCase();
         // 星・星座・月・流星群の結果を統合
         const combinedResults = [
           ...results.stars.map(star => ({
@@ -58,7 +59,7 @@ export const SearchBar = React.memo(function SearchBar({ onResultSelect, meteorS
             right_ascension_center: parseFloat(constellation.right_ascension_center),
             declination_center: parseFloat(constellation.declination_center)
           })),
-          ...[MOON, ...showers].filter(({ label }) => label.toLowerCase().includes(keyword))
+          ...[{ ...MOON }, ...showers].filter(({ label }) => label.toLowerCase().includes(keyword))
         ];
         setOptions(combinedResults);
       } catch (error) {
@@ -75,17 +76,22 @@ export const SearchBar = React.memo(function SearchBar({ onResultSelect, meteorS
       clearTimeout(searchTimer);
       setLoading(false);
     };
-  }, [inputValue, meteorShowerName]);
+  }, [query, meteorShowerName]);
 
   return (
     <Autocomplete
       sx={{ width: 300 }}
       open={open}
-      onOpen={() => setOpen(true)}
+      onOpen={() => {
+        // Autocomplete は選択中と同じオブジェクトを選んでも onChange を呼ばないため、複製して選び直せるようにする
+        setOptions(current => current.map(option => ({ ...option })));
+        setOpen(true);
+      }}
       onClose={() => setOpen(false)}
       inputValue={inputValue}
-      onInputChange={(event, newInputValue) => {
+      onInputChange={(event, newInputValue, reason) => {
         setInputValue(newInputValue);
+        if (reason !== 'reset') setQuery(newInputValue);
       }}
       onChange={(event, newValue) => {
         onResultSelect(newValue || null);
