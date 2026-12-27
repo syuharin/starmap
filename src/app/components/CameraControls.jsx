@@ -74,7 +74,7 @@ const setViewDirection = (camera, controls, azimuth, altitude) => {
 };
 
 // カメラコントロールコンポーネント
-export const CameraController = ({ focusedObject, selectedDate }) => {
+export const CameraController = ({ focusedObject, selectedDate, location }) => {
   const { camera, controls } = useThree();
   const isInitialized = useRef(false);
   const transition = useRef(null);
@@ -107,7 +107,7 @@ export const CameraController = ({ focusedObject, selectedDate }) => {
     transition.current = null;
     if (!focusedObject || !controls) return;
 
-    const { debug } = calculateObjectPosition(focusedObject, selectedDate);
+    const { debug } = calculateObjectPosition(focusedObject, selectedDate, location);
 
     const direction = camera.getWorldDirection(new THREE.Vector3());
     const fromAzimuth = Math.atan2(direction.x, -direction.z);
@@ -121,7 +121,7 @@ export const CameraController = ({ focusedObject, selectedDate }) => {
       fromAltitude: Math.asin(THREE.MathUtils.clamp(direction.y, -1, 1)),
       toAltitude: THREE.MathUtils.degToRad(debug.altitude)
     };
-  }, [focusedObject, selectedDate, camera, controls]);
+  }, [focusedObject, selectedDate, location, camera, controls]);
 
   useFrame((_, delta) => {
     const current = transition.current;

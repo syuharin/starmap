@@ -23,12 +23,9 @@ const applyPrecession = (rightAscension, declination, t) => {
 };
 
 // 観測日の赤経・赤緯から方位角・高度を計算し、3D座標に変換する
+// location は観測地点（latitude が緯度、longitude が経度）
 // parallax は地平視差（度）。月のように近い天体は、地表から見ると地心から見るより低く見える
-const toHorizontalPosition = (rightAscension, declination, selectedDate, radius, parallax = 0) => {
-  // 観測地点の設定（東京）
-  const lat = 35.6762;
-  const lng = 139.6503;
-  
+const toHorizontalPosition = (rightAscension, declination, selectedDate, location, radius, parallax = 0) => {
   // LST（地方恒星時）の計算
   const jd = getJulianDate(selectedDate);
   const t = getJulianCenturies(selectedDate);
@@ -36,14 +33,14 @@ const toHorizontalPosition = (rightAscension, declination, selectedDate, radius,
   const gmst = (280.46061837 + 360.98564736629 * (jd - 2451545.0) +
               0.000387933 * t * t - t * t * t / 38710000.0) % 360;
   // 地方恒星時 (LST) = GMST + 経度 (度)
-  const lst = (gmst + lng) % 360; // lng は度単位
+  const lst = (gmst + location.longitude) % 360;
 
   // 時角の計算
   const ha = lst - rightAscension;
   
   // 方位角・高度の計算
   const decRad = THREE.MathUtils.degToRad(declination);
-  const latitudeRad = THREE.MathUtils.degToRad(lat);
+  const latitudeRad = THREE.MathUtils.degToRad(location.latitude);
   const hourAngleRad = THREE.MathUtils.degToRad(ha);
   
   // 高度の計算
@@ -84,14 +81,14 @@ const toHorizontalPosition = (rightAscension, declination, selectedDate, radius,
 };
 
 // 赤経・赤緯（J2000.0）から方位角・高度を計算し、3D座標に変換する
-export const calculatePosition = (rightAscension, declination, selectedDate, radius = 100) => {
+export const calculatePosition = (rightAscension, declination, selectedDate, location, radius = 100) => {
   const current = applyPrecession(rightAscension, declination, getJulianCenturies(selectedDate));
-  return toHorizontalPosition(current.rightAscension, current.declination, selectedDate, radius);
+  return toHorizontalPosition(current.rightAscension, current.declination, selectedDate, location, radius);
 };
 
 // 月の方位角・高度を計算し、3D座標に変換する
 // 係数は Jean Meeus "Astronomical Algorithms" 第47章の主要な項（単位は度、距離は km）
-export const calculateMoonPosition = (selectedDate, radius = 100) => {
+export const calculateMoonPosition = (selectedDate, location, radius = 100) => {
   const t = getJulianCenturies(selectedDate);
   const sin = (degrees) => Math.sin(THREE.MathUtils.degToRad(degrees));
   const cos = (degrees) => Math.cos(THREE.MathUtils.degToRad(degrees));
@@ -126,6 +123,7 @@ export const calculateMoonPosition = (selectedDate, radius = 100) => {
     THREE.MathUtils.radToDeg(rightAscension),
     THREE.MathUtils.radToDeg(declination),
     selectedDate,
+    location,
     radius,
     THREE.MathUtils.radToDeg(parallax)
   );
@@ -186,7 +184,7 @@ const getHeliocentricPosition = ({ elements, rates }, t) => {
 };
 
 // 惑星の方位角・高度を計算し、3D座標に変換する（光が届くまでの時間と視差は、影響が小さいため省略）
-export const calculatePlanetPosition = (planet, selectedDate, radius = 100) => {
+export const calculatePlanetPosition = (planet, selectedDate, location, radius = 100) => {
   const t = getJulianCenturies(selectedDate);
   const { x, y, z } = getHeliocentricPosition(planet, t)
     .sub(getHeliocentricPosition(EARTH, t))
@@ -196,19 +194,21 @@ export const calculatePlanetPosition = (planet, selectedDate, radius = 100) => {
     THREE.MathUtils.radToDeg(Math.atan2(y, x)),
     THREE.MathUtils.radToDeg(Math.atan2(z, Math.hypot(x, y))),
     selectedDate,
+    location,
     radius
   );
 };
 
 // 検索で選択された天体（星・星座・惑星・月・流星群）の方位角・高度を計算し、3D座標に変換する
-export const calculateObjectPosition = (object, selectedDate, radius = 100) => {
-  if (object.type === 'moon') return calculateMoonPosition(selectedDate, radius);
-  if (object.type === 'planet') return calculatePlanetPosition(object, selectedDate, radius);
+export const calculateObjectPosition = (object, selectedDate, location, radius = 100) => {
+  if (object.type === 'moon') return calculateMoonPosition(selectedDate, location, radius);
+  if (object.type === 'planet') return calculatePlanetPosition(object, selectedDate, location, radius);
   const isConstellation = object.type === 'constellation';
   return calculatePosition(
     isConstellation ? object.right_ascension_center : object.right_ascension,
     isConstellation ? object.declination_center : object.declination,
     selectedDate,
+    location,
     radius
   );
 };
@@ -234,7 +234,7 @@ export const getSolarLongitude = (date) => {
 };
 
 // 太陽の方位角・高度を計算し、3D座標に変換する（視差は小さいため省略）
-export const calculateSunPosition = (selectedDate, radius = 100) => {
+export const calculateSunPosition = (selectedDate, location, radius = 100) => {
   const t = getJulianCenturies(selectedDate);
   const longitude = THREE.MathUtils.degToRad(getSolarLongitudeOfDate(t));
   const obliquity = THREE.MathUtils.degToRad(23.4392911 - 0.0130042 * t);
@@ -243,6 +243,7 @@ export const calculateSunPosition = (selectedDate, radius = 100) => {
     THREE.MathUtils.radToDeg(Math.atan2(Math.sin(longitude) * Math.cos(obliquity), Math.cos(longitude))),
     THREE.MathUtils.radToDeg(Math.asin(Math.sin(longitude) * Math.sin(obliquity))),
     selectedDate,
+    location,
     radius
   );
 };

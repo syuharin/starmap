@@ -84,7 +84,9 @@ export const DateTimePicker = ({ selectedDate, onDateChange, onOpen }) => {
                 sx={{ mt: 1 }}
               />
             </Box>
+            {/* 素早く入力すると途中の月（12月なら1月）の表示が残るため、月が変わったら作り直す */}
             <DateCalendar
+              key={selectedDate.format('YYYY-MM')}
               value={selectedDate}
               onChange={onDateChange}
               minDate={minDate}

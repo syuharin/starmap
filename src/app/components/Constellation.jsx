@@ -5,7 +5,7 @@ import { Constellation3D } from './Constellation3D';
 import { fetchConstellations } from '../services/starService';
 
 // 星座全体を表示するコンポーネント
-export const Constellation = ({ selectedDate, showCompass, showAltitude, focusedObject, meteorShower }) => {
+export const Constellation = ({ selectedDate, location, showCompass, showAltitude, focusedObject, meteorShower }) => {
   const [constellationData, setConstellationData] = useState(null);
   const [error, setError] = useState(null);
   const [use2D, setUse2D] = useState(false);
@@ -64,6 +64,7 @@ export const Constellation = ({ selectedDate, showCompass, showAltitude, focused
       <Constellation3D
         constellationData={constellationData}
         selectedDate={selectedDate}
+        location={location}
         showCompass={showCompass}
         showAltitude={showAltitude}
         focusedObject={focusedObject}
