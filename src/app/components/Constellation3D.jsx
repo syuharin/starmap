@@ -57,7 +57,7 @@ const ConstellationLine = ({ start, end }) => {
 };
 
 // 3Dモードの星座表示コンポーネント
-export const Constellation3D = ({ constellationData, selectedDate, showCompass, showAltitude, focusedObject, meteorShower }) => {
+export const Constellation3D = ({ constellationData, selectedDate, location, showCompass, showAltitude, focusedObject, meteorShower }) => {
   const labelElements = useRef(new Map()); // 星・惑星・月・流星群の名前 → ラベルのDOM要素
   const focusLabelRef = useRef(null);
 
@@ -80,7 +80,7 @@ export const Constellation3D = ({ constellationData, selectedDate, showCompass, 
         {constellationData.constellations.map(constellation => 
           constellation.stars.map(star => {
             // 共通の座標計算関数を使用
-            const result = calculatePosition(star.right_ascension, star.declination, selectedDate);
+            const result = calculatePosition(star.right_ascension, star.declination, selectedDate, location);
             
             return (
               <group key={star.name} position={result.position}>
@@ -99,8 +99,8 @@ export const Constellation3D = ({ constellationData, selectedDate, showCompass, 
         {constellationData.constellations.map(constellation => 
           constellation.lines.map(line => {
             // 共通の座標計算関数を使用
-            const startResult = calculatePosition(line.star1.right_ascension, line.star1.declination, selectedDate);
-            const endResult = calculatePosition(line.star2.right_ascension, line.star2.declination, selectedDate);
+            const startResult = calculatePosition(line.star1.right_ascension, line.star1.declination, selectedDate, location);
+            const endResult = calculatePosition(line.star2.right_ascension, line.star2.declination, selectedDate, location);
             
             // NaNチェックを追加
             if (isNaN(startResult.position.x) || isNaN(startResult.position.y) || isNaN(startResult.position.z) || 
@@ -120,7 +120,7 @@ export const Constellation3D = ({ constellationData, selectedDate, showCompass, 
         )}
         {/* 惑星を表示 */}
         {PLANETS.map(planet => (
-          <group key={planet.name} position={calculatePlanetPosition(planet, selectedDate).position}>
+          <group key={planet.name} position={calculatePlanetPosition(planet, selectedDate, location).position}>
             <Star
               id={planet.name}
               magnitude={planet.magnitude}
@@ -133,6 +133,7 @@ export const Constellation3D = ({ constellationData, selectedDate, showCompass, 
       </group>
       <Moon
         selectedDate={selectedDate}
+        location={location}
         labelRef={(element) => { labelElements.current.set('月', element); }}
       />
       {meteorShower && (
@@ -140,13 +141,15 @@ export const Constellation3D = ({ constellationData, selectedDate, showCompass, 
           key={meteorShower.name}
           shower={meteorShower}
           selectedDate={selectedDate}
+          location={location}
           labelRef={(element) => { labelElements.current.set(meteorShower.name, element); }}
         />
       )}
-      <CameraController focusedObject={focusedObject} selectedDate={selectedDate} /> 
+      <CameraController focusedObject={focusedObject} selectedDate={selectedDate} location={location} /> 
       <StarLabelVisibility
         constellations={constellationData.constellations}
         selectedDate={selectedDate}
+        location={location}
         focusedObject={focusedObject}
         meteorShower={meteorShower}
         labelElements={labelElements}
@@ -156,6 +159,7 @@ export const Constellation3D = ({ constellationData, selectedDate, showCompass, 
         visible={showCompass} 
         focusedObject={focusedObject} 
         selectedDate={focusedObject && selectedDate} // 天体を選択中のときだけ使う
+        location={location}
         focusLabelRef={focusLabelRef}
       />
       <AltitudeLines visible={showAltitude} />

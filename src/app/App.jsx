@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 // Canvas, OrbitControls, CompassRose は StarMap コンポーネント内で直接使用されていないため削除
 import { Constellation } from './components/Constellation'; // Constellation は StarMap で使用
 import { createTheme, ThemeProvider } from '@mui/material/styles';
@@ -14,15 +14,18 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import ExploreIcon from '@mui/icons-material/Explore';
 import HeightIcon from '@mui/icons-material/Height';
 import dayjs from 'dayjs';
+import { LocationPicker } from './components/LocationPicker';
 import { SearchBar } from './components/SearchBar';
 import { TimePlayback } from './components/TimePlayback';
+import { DEFAULT_LOCATION } from './utils/locations';
 import { getActiveMeteorShower } from './utils/meteors';
 
 // スターマップコンポーネント (StarMap は App 内で使用)
-function StarMap({ showCompass, showAltitude, selectedDate, focusedObject, meteorShower }) {
+function StarMap({ showCompass, showAltitude, selectedDate, location, focusedObject, meteorShower }) {
   return (
     <Constellation 
       selectedDate={selectedDate} 
+      location={location}
       showCompass={showCompass}
       showAltitude={showAltitude}
       focusedObject={focusedObject}
@@ -38,6 +41,7 @@ export default function App() {
   const [showAltitude, setShowAltitude] = useState(true);
   const [showMeteors, setShowMeteors] = useState(true);
   const [selectedDate, setSelectedDate] = useState(dayjs());
+  const [location, setLocation] = useState(DEFAULT_LOCATION);
   const [playDirection, setPlayDirection] = useState(0);
   const [focusedObject, setFocusedObject] = useState(null);
 
@@ -70,6 +74,12 @@ export default function App() {
     setSelectedDate(date);
     setFocusedObject(current => current && { ...current });
   };
+
+  // 観測地点選択のハンドラー（日時選択と同じく、選択中の天体に視点を向け直す）
+  const handleLocationChange = useCallback((newLocation) => {
+    setLocation(newLocation);
+    setFocusedObject(current => current && { ...current });
+  }, []);
 
   // 背景クリックでフォーカス解除
   const handleBackgroundClick = (event) => {
@@ -154,10 +164,12 @@ export default function App() {
             showCompass={showCompass}
             showAltitude={showAltitude}
             selectedDate={selectedDate}
+            location={location}
             focusedObject={visibleFocus}
             meteorShower={visibleShower}
           />
         </Box>
+        <LocationPicker location={location} onLocationChange={handleLocationChange} />
         <TimePlayback
           selectedDate={selectedDate}
           onDateChange={setSelectedDate}

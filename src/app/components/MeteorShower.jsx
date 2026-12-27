@@ -16,12 +16,12 @@ const HIDDEN_POINTS = Array(MAX_METEORS * 2).fill([0, 0, 0]);
 const HIDDEN_COLORS = Array(MAX_METEORS * 2).fill([0, 0, 0]);
 const RAY_COUNT = 8;
 
-const getRadiant = ({ right_ascension, declination }, selectedDate) =>
-  calculatePosition(right_ascension, declination, selectedDate, RADIUS).position;
+const getRadiant = ({ right_ascension, declination }, selectedDate, location) =>
+  calculatePosition(right_ascension, declination, selectedDate, location, RADIUS).position;
 
 // 放射点の印の下にラベルを置く
-export const getMeteorShowerLabelPosition = (shower, selectedDate) =>
-  moveDownOnSky(getRadiant(shower, selectedDate), 3);
+export const getMeteorShowerLabelPosition = (shower, selectedDate, location) =>
+  moveDownOnSky(getRadiant(shower, selectedDate, location), 3);
 
 // 放射点から四方へ流れる流星
 const Meteors = ({ radiant, activity }) => {
@@ -76,8 +76,8 @@ const Meteors = ({ radiant, activity }) => {
 };
 
 // 流星群の名前、放射点の印、流星を表示するコンポーネント
-export const MeteorShower = ({ shower, selectedDate, labelRef }) => {
-  const position = getRadiant(shower, selectedDate);
+export const MeteorShower = ({ shower, selectedDate, location, labelRef }) => {
+  const position = getRadiant(shower, selectedDate, location);
   const radiant = position.clone().normalize();
   const rays = Array.from({ length: RAY_COUNT }, (_, i) => i * 2 * Math.PI / RAY_COUNT).flatMap(bearing => [
     moveOnSky(radiant, 0.008, bearing).multiplyScalar(RADIUS),
@@ -89,7 +89,7 @@ export const MeteorShower = ({ shower, selectedDate, labelRef }) => {
       <MovingLine segments points={rays} color={COLOR} lineWidth={1.5} />
       <Meteors radiant={radiant} activity={shower.activity} />
       <Html
-        position={getMeteorShowerLabelPosition(shower, selectedDate)}
+        position={getMeteorShowerLabelPosition(shower, selectedDate, location)}
         zIndexRange={[100, 0]}
         style={{ pointerEvents: 'none' }}
       >

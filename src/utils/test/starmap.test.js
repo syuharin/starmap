@@ -269,9 +269,10 @@ describe('StarMap Component Tests', () => {
       await page.keyboard.down('Control');
       await page.keyboard.press('KeyA');
       await page.keyboard.up('Control');
-      await page.keyboard.type('202708122130');
+      await page.keyboard.type('202712122130');
       const typed = await getTime();
       await new Promise(resolve => setTimeout(resolve, 500)); // カレンダーの月が切り替わるのを待つ
+      const calendarMonth = await page.$eval('.MuiPickersCalendarHeader-label', element => element.innerText);
       await page.evaluate(() => {
         [...document.querySelectorAll('button[role="gridcell"]')].find(day => day.innerText === '20').click();
       });
@@ -283,8 +284,8 @@ describe('StarMap Component Tests', () => {
 
       const testResult = {
         name: '日時指定テスト',
-        passed: typed === '2027/08/12 21:30' && picked === '2027/08/20 21:30' && slid === '2027/08/20 21:40',
-        details: { typed, picked, slid, screenshotPath },
+        passed: typed === '2027/12/12 21:30' && calendarMonth === '2027年12月' && picked === '2027/12/20 21:30' && slid === '2027/12/20 21:40',
+        details: { typed, calendarMonth, picked, slid, screenshotPath },
       };
 
       testResults.push(testResult);
@@ -396,6 +397,50 @@ describe('StarMap Component Tests', () => {
       expect(testResult.passed).toBe(true);
     } catch (error) {
       console.error('月・惑星・流星群の検索テストに失敗:', error);
+      throw error;
+    }
+  }, 30000);
+
+  test('観測地点を都市と現在地から選べる', async () => {
+    try {
+      await page.waitForSelector('[data-testid="current-location"]', { timeout: 30000 });
+      await browser.defaultBrowserContext().overridePermissions('http://localhost:3002', ['geolocation']);
+      await page.setGeolocation({ latitude: 43.0621, longitude: 141.3544 }); // 札幌
+
+      // 一覧から地点を選び、名前が切り替わった後の月の位置を返す
+      const select = async (optionText) => {
+        await page.click('[data-testid="current-location"]');
+        const option = await page.waitForFunction((text) => (
+          [...document.querySelectorAll('[role="menuitem"]')].find(element => element.innerText.trim() === text)
+        ), { timeout: 10000 }, optionText);
+        await option.click();
+        const name = optionText === '現在地を使う' ? '現在地' : optionText;
+        await page.waitForFunction((text) => (
+          document.querySelector('[data-testid="current-location"]').innerText.trim() === text
+        ), { timeout: 10000 }, name);
+        await page.waitForSelector('[role="menu"]', { hidden: true });
+        return page.evaluate(() => {
+          const labels = [...document.querySelectorAll('[data-testid="constellation-container"] div')];
+          const moon = labels.find(element => !element.children.length && element.textContent.trim() === '月');
+          return moon.closest('[style*="translate3d"]').style.transform;
+        });
+      };
+
+      const naha = await select('那覇');
+      const sapporo = await select('札幌');
+      const current = await select('現在地を使う');
+      const screenshotPath = await takeScreenshot(page, 'location-test');
+
+      const testResult = {
+        name: '観測地点の選択テスト',
+        passed: naha !== sapporo && current === sapporo,
+        details: { naha, sapporo, current, screenshotPath },
+      };
+
+      testResults.push(testResult);
+      expect(testResult.passed).toBe(true);
+    } catch (error) {
+      console.error('観測地点の選択テストに失敗:', error);
       throw error;
     }
   }, 30000);

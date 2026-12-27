@@ -11,8 +11,8 @@ export const FOCUS_LABEL_GAP = 8;
 // 拡大しても重ならないよう、月と流星群の印は上端をラベルの基準にする（距離100での中心から上端までの長さ）
 const TOP_OFFSETS = { moon: MOON_RADIUS, meteorShower: 2.2 };
 
-export const getFocusLabelPosition = (object, selectedDate) =>
-  moveDownOnSky(calculateObjectPosition(object, selectedDate).position, -(TOP_OFFSETS[object.type] ?? 0));
+export const getFocusLabelPosition = (object, selectedDate, location) =>
+  moveDownOnSky(calculateObjectPosition(object, selectedDate, location).position, -(TOP_OFFSETS[object.type] ?? 0));
 
 // 黄色い線の先が天体に重ならないよう、天体の端から空ける長さ（距離100での長さ）
 const LINE_GAP = 1;
@@ -47,7 +47,7 @@ const getDirectionLabel = (azimuth) => {
 
 // 方位表示コンポーネント
 // 時間の早送り中に毎フレーム作り直さないよう、memo で囲む
-export const CompassRose = React.memo(function CompassRose({ radius = 110, visible = true, focusedObject = null, selectedDate = null, focusLabelRef }) {
+export const CompassRose = React.memo(function CompassRose({ radius = 110, visible = true, focusedObject = null, selectedDate = null, location, focusLabelRef }) {
   if (!visible) return null;
 
   // 主要方位のデータ
@@ -74,7 +74,7 @@ export const CompassRose = React.memo(function CompassRose({ radius = 110, visib
   let objectName = null;
   
   if (focusedObject && selectedDate) {
-    const result = calculateObjectPosition(focusedObject, selectedDate, radius);
+    const result = calculateObjectPosition(focusedObject, selectedDate, location, radius);
     objectName = focusedObject.name_jp || focusedObject.name;
     objectAltitude = result.debug.altitude;
     // 星座は範囲の中心を指す。それ以外は、矢印は天体の下側、補助線は地平線に近い側で止める
@@ -200,7 +200,7 @@ export const CompassRose = React.memo(function CompassRose({ radius = 110, visib
           
           {/* 星座名と方位情報のラベル */}
           <Html
-            position={getFocusLabelPosition(focusedObject, selectedDate).multiplyScalar(0.7)}
+            position={getFocusLabelPosition(focusedObject, selectedDate, location).multiplyScalar(0.7)}
             style={{ pointerEvents: 'none' }}
           >
             <div ref={focusLabelRef} style={{
