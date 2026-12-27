@@ -50,19 +50,19 @@ export const SearchBar = React.memo(function SearchBar({ onResultSelect, meteorS
         const planets = PLANETS
           .map(planet => ({ ...planet, type: 'planet', id: planet.name, label: `${planet.name_jp} (${planet.name})` }));
         const keyword = query.trim().toLowerCase();
-        // 星・星座・惑星・月・流星群の結果を統合
+        // 星座・星・惑星・月・流星群の結果を統合（星座名は「さそり座η星」などにも含まれるため、星座を先に出す）
         const combinedResults = [
-          ...results.stars.map(star => ({
-            ...star,
-            type: 'star',
-            label: `${star.name_jp || star.name} (${star.bayer_designation || '名称不明'})`
-          })),
           ...results.constellations.map(constellation => ({
             ...constellation,
             type: 'constellation',
             label: `${constellation.name_jp} (${constellation.name})`,
             right_ascension_center: parseFloat(constellation.right_ascension_center),
             declination_center: parseFloat(constellation.declination_center)
+          })),
+          ...results.stars.map(star => ({
+            ...star,
+            type: 'star',
+            label: `${star.name_jp || star.name} (${star.bayer_designation || '名称不明'})`
           })),
           ...[...planets, { ...MOON }, ...showers].filter(({ label }) => label.toLowerCase().includes(keyword))
         ];
